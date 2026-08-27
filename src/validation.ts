@@ -1,0 +1,137 @@
+import { FAIRNESS_MIN_COVERAGE } from "./fixtures";
+import type {
+  AllocationTotals,
+  ConstraintViolation,
+  FairnessSummary,
+  Item,
+  Traveler,
+  TripConstraints,
+  ValidationResult
+} from "./types";
+
+function itemName(items: Item[], id: string): string {
+  return items.find((item) => item.id === id)?.name ?? id;
+}
+
+// The single place that turns a raw agent- or UI-supplied list of item IDs
+// into real catalog items. Both the proposal/revision path and any future
+// WebMCP tool handler call this, so unknown/duplicate IDs are rejected the
+// same way everywhere (AC-4).
+export function resolveItems(items: Item[], itemIds: string[]): Item[] {
+  const seen = new Set<string>();
+  const resolved: Item[] = [];
+  for (const id of itemIds) {
+    if (seen.has(id)) {
+      throw new Error(`Item ID "${id}" was submitted more than once.`);
+    }
+    seen.add(id);
+    const item = items.find((candidate) => candidate.id === id);
+    if (!item) {
+      throw new Error(`Item ID "${id}" does not exist in the catalog.`);
+    }
+    resolved.push(item);
+  }
+  return resolved;
+}
+
+export function computeTotals(
+  travelers: Traveler[],
+  resolvedItems: Item[],
+  buffer: number
+): AllocationTotals {
+  const pooledBudget = travelers.reduce((sum, t) => sum + t.contribution, 0);
+  const itemsTotal = resolvedItems.reduce((sum, item) => sum + item.price, 0);
+  const spendable = pooledBudget - buffer;
+  return {
+    pooledBudget,
+    buffer,
+    spendable,
+    itemsTotal,
+    remaining: pooledBudget - itemsTotal
+  };
+}
+
+export function computeFairness(
+  constraints: TripConstraints,
+  itemIds: string[]
+): FairnessSummary {
+  const preferencesTotal = constraints.preferredItemIds.length;
+  const preferencesIncluded = constraints.preferredItemIds.filter((id) =>
+    itemIds.includes(id)
+  ).length;
+  const coverage =
+    preferencesTotal === 0 ? 1 : preferencesIncluded / preferencesTotal;
+  return {
+    preferencesTotal,
+    preferencesIncluded,
+    coverage,
+    meetsThreshold: coverage >= FAIRNESS_MIN_COVERAGE
+  };
+}
+
+export function validateAllocation(
+  travelers: Traveler[],
+  items: Item[],
+  constraints: TripConstraints,
+  itemIds: string[]
+): ValidationResult {
+  const resolved = resolveItems(items, itemIds);
+  const totals = computeTotals(travelers, resolved, constraints.buffer);
+  const fairness = computeFairness(constraints, itemIds);
+  const violations: ConstraintViolation[] = [];
+
+  if (totals.itemsTotal > totals.pooledBudget) {
+    violations.push({
+      code: "over_cap",
+      message: `The allocation totals $${totals.itemsTotal}, which exceeds the $${totals.pooledBudget} pooled budget.`,
+      itemIds: []
+    });
+  } else if (totals.itemsTotal > totals.spendable) {
+    violations.push({
+      code: "buffer_violated",
+      message: `The allocation totals $${totals.itemsTotal}, which eats into the $${constraints.buffer} protected buffer (only $${totals.spendable} is available to spend).`,
+      itemIds: []
+    });
+  }
+
+  const missingMustHaves = constraints.mustHaveItemIds.filter(
+    (id) => !itemIds.includes(id)
+  );
+  if (missingMustHaves.length > 0) {
+    violations.push({
+      code: "missing_must_have",
+      message: `Missing required item(s): ${missingMustHaves.map((id) => itemName(items, id)).join(", ")}.`,
+      itemIds: missingMustHaves
+    });
+  }
+
+  const vetoedById = itemIds.filter((id) =>
+    constraints.vetoedItemIds.includes(id)
+  );
+  const vetoedByTag = resolved
+    .filter((item) => item.tags.some((tag) => constraints.vetoedTags.includes(tag)))
+    .map((item) => item.id);
+  const vetoedIds = [...new Set([...vetoedById, ...vetoedByTag])];
+  if (vetoedIds.length > 0) {
+    violations.push({
+      code: "contains_veto",
+      message: `Contains vetoed item(s): ${vetoedIds.map((id) => itemName(items, id)).join(", ")}.`,
+      itemIds: vetoedIds
+    });
+  }
+
+  if (!fairness.meetsThreshold) {
+    violations.push({
+      code: "unfair_preferences",
+      message: `Only ${fairness.preferencesIncluded} of ${fairness.preferencesTotal} stated preferences are included (${Math.round(fairness.coverage * 100)}%); at least ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% is required for a fair allocation.`,
+      itemIds: []
+    });
+  }
+
+  return {
+    valid: violations.length === 0,
+    totals,
+    fairness,
+    violations
+  };
+}

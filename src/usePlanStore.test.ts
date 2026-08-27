@@ -1,0 +1,140 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { usePlanStore } from "./usePlanStore";
+
+const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "food-tasting", "trans-bikes"];
+
+describe("usePlanStore", () => {
+  it("starts with no proposal in setup status", () => {
+    const { result } = renderHook(() => usePlanStore());
+    expect(result.current.state.status).toBe("setup");
+    expect(result.current.state.proposal).toBeNull();
+    expect(result.current.state.validation).toBeNull();
+  });
+
+  it("moves a valid proposal to review", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "A fair mix.");
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.proposal?.itemIds).toEqual(VALID_ITEM_IDS);
+    expect(result.current.state.validation?.valid).toBe(true);
+  });
+
+  it("rejects a second proposal while one already exists", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "First pass.");
+    });
+    expect(() =>
+      act(() => {
+        result.current.actions.proposeAllocation(["lodge-cabin"], "Second pass.");
+      })
+    ).toThrow(/already exists/);
+  });
+
+  it("keeps a proposal in review even when it violates constraints, but marks it invalid", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(["act-zipline"], "Missing the cabin.");
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.validation?.valid).toBe(false);
+  });
+
+  it("approves only a currently valid proposal awaiting review", () => {
+    const { result } = renderHook(() => usePlanStore());
+    expect(() =>
+      act(() => {
+        result.current.actions.approveProposal();
+      })
+    ).toThrow(/currently valid/);
+
+    act(() => {
+      result.current.actions.proposeAllocation(["act-zipline"], "Invalid.");
+    });
+    expect(() =>
+      act(() => {
+        result.current.actions.approveProposal();
+      })
+    ).toThrow(/currently valid/);
+
+    act(() => {
+      result.current.actions.rejectProposal();
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+      result.current.actions.approveProposal();
+    });
+    expect(result.current.state.status).toBe("approved");
+  });
+
+  it("clears approval and returns to review when a constraint changes", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+      result.current.actions.approveProposal();
+    });
+    expect(result.current.state.status).toBe("approved");
+
+    act(() => {
+      result.current.actions.updateConstraints({ buffer: 1650 });
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.validation?.valid).toBe(false);
+  });
+
+  it("clears the proposal entirely on reject, allowing a fresh proposal", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+      result.current.actions.rejectProposal();
+    });
+    expect(result.current.state.status).toBe("setup");
+    expect(result.current.state.proposal).toBeNull();
+
+    act(() => {
+      result.current.actions.proposeAllocation(["lodge-cabin"], "New plan.");
+    });
+    expect(result.current.state.proposal?.itemIds).toEqual(["lodge-cabin"]);
+  });
+
+  it("locks only a currently valid approved proposal, then blocks further changes", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+    });
+    expect(() =>
+      act(() => {
+        result.current.actions.lockAllocation();
+      })
+    ).toThrow(/currently valid approved/);
+
+    act(() => {
+      result.current.actions.approveProposal();
+      result.current.actions.lockAllocation();
+    });
+    expect(result.current.state.status).toBe("locked");
+
+    expect(() =>
+      act(() => {
+        result.current.actions.updateConstraints({ buffer: 50 });
+      })
+    ).toThrow(/locked/);
+    expect(() =>
+      act(() => {
+        result.current.actions.rejectProposal();
+      })
+    ).toThrow(/no proposal to reject/);
+  });
+
+  it("revises the complete allocation and returns to review", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(["act-zipline"], "First idea.");
+      result.current.actions.reviseAllocation(VALID_ITEM_IDS, "Better idea.");
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.proposal?.itemIds).toEqual(VALID_ITEM_IDS);
+    expect(result.current.state.validation?.valid).toBe(true);
+  });
+});

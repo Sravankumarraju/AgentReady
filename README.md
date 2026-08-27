@@ -9,12 +9,16 @@ Built for the [OpenAI WebMCP Challenge](https://openai.com/webmcp-challenge/).
 ## Status
 
 This repository is under active development for the challenge (deadline: September 3, 2026, 1:00 PM PDT).
-The current state is a scaffolded [Cloudflare WebMCP React starter](https://github.com/cloudflare/agents/tree/main/examples/webmcp-react)
-proving that `document.modelContext` tool registration works end-to-end on a deployed Cloudflare
-Workers origin. The SplitTrip-specific domain logic (typed trip state, deterministic constraint
-validators, the propose/review/revise/approve/lock flow) is being built out next — see
-[`docs/splittrip-webmcp-plan.md`](docs/splittrip-webmcp-plan.md) and
-[`docs/specs/splittrip-mvp.md`](docs/specs/splittrip-mvp.md) for the full plan and approved spec.
+Scaffolded from Cloudflare's [WebMCP React starter](https://github.com/cloudflare/agents/tree/main/examples/webmcp-react),
+which proved `document.modelContext` tool registration end-to-end on a deployed Cloudflare Workers
+origin (Day 0). The SplitTrip domain model — typed trip state, deterministic cap/buffer/must-have/
+veto/fairness validators, demo fixtures, and the full propose/revise/approve/reject/lock state
+machine — is now built, along with the responsive planning UI shell (Day 1). Registering that state
+machine as agent-facing WebMCP tools is next — see [`docs/splittrip-webmcp-plan.md`](docs/splittrip-webmcp-plan.md)
+and [`docs/specs/splittrip-mvp.md`](docs/specs/splittrip-mvp.md) for the full plan and approved spec.
+
+**No reload persistence.** All trip state (constraints, proposals, approvals) lives in memory only.
+Reloading the page resets the workspace to its default demo state — there is no save/restore.
 
 ## Tech stack
 
