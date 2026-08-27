@@ -1,6 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { DEFAULT_CONSTRAINTS, DEMO_ITEMS, DEMO_TRAVELERS } from "./fixtures";
-import type { PlanState, Proposal, TripConstraints, ValidationResult } from "./types";
+import type {
+  PlanState,
+  Proposal,
+  ToolTraceEntry,
+  TripConstraints,
+  ValidationResult
+} from "./types";
 import { validateAllocation } from "./validation";
 
 function initialState(): PlanState {
@@ -10,7 +16,9 @@ function initialState(): PlanState {
     constraints: { ...DEFAULT_CONSTRAINTS },
     status: "setup",
     proposal: null,
-    validation: null
+    validation: null,
+    trace: [],
+    registeredTools: []
   };
 }
 
@@ -30,9 +38,15 @@ export type PlanActions = {
   approveProposal: () => void;
   rejectProposal: () => void;
   lockAllocation: () => void;
+  appendTrace: (entry: Omit<ToolTraceEntry, "id" | "timestamp">) => void;
+  setRegisteredTools: (names: string[]) => void;
 };
 
-export function usePlanStore(): { state: PlanState; actions: PlanActions } {
+export function usePlanStore(): {
+  state: PlanState;
+  actions: PlanActions;
+  getState: () => PlanState;
+} {
   const [state, setState] = useState<PlanState>(initialState);
 
   // Tool calls can arrive before React commits the previous update. This ref
@@ -143,15 +157,72 @@ export function usePlanStore(): { state: PlanState; actions: PlanActions } {
     commit({ ...current, status: "locked" });
   }, [commit]);
 
-  return {
-    state,
-    actions: {
+  const appendTrace = useCallback(
+    (entry: Omit<ToolTraceEntry, "id" | "timestamp">) => {
+      const current = stateRef.current;
+      const traceEntry: ToolTraceEntry = {
+        ...entry,
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString()
+      };
+      commit({ ...current, trace: [...current.trace, traceEntry] });
+    },
+    [commit]
+  );
+
+  const setRegisteredTools = useCallback(
+    (names: string[]) => {
+      const current = stateRef.current;
+      commit({ ...current, registeredTools: names });
+    },
+    [commit]
+  );
+
+  const getState = useCallback(() => stateRef.current, []);
+
+  // Memoized so consumers (like the WebMCP registration effect) can safely
+  // depend on `actions` as a whole without re-running on every render — every
+  // member function above is already referentially stable via useCallback.
+  const actions = useMemo<PlanActions>(
+    () => ({
       updateConstraints,
       proposeAllocation,
       reviseAllocation,
       approveProposal,
       rejectProposal,
-      lockAllocation
-    }
+      lockAllocation,
+      appendTrace,
+      setRegisteredTools
+    }),
+    [
+      updateConstraints,
+      proposeAllocation,
+      reviseAllocation,
+      approveProposal,
+      rejectProposal,
+      lockAllocation,
+      appendTrace,
+      setRegisteredTools
+    ]
+  );
+
+  return { state, getState, actions };
+}
+
+export function selectTripContext(state: PlanState) {
+  return {
+    travelers: state.travelers,
+    pooledBudget: state.travelers.reduce((sum, t) => sum + t.contribution, 0),
+    items: state.items,
+    constraints: state.constraints,
+    status: state.status
+  };
+}
+
+export function selectAllocationStatus(state: PlanState) {
+  return {
+    status: state.status,
+    proposal: state.proposal,
+    validation: state.validation
   };
 }

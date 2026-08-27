@@ -3,23 +3,23 @@
 ## Golden path
 
 - [x] AC-1: Load the root route and verify three travelers, contributions, pooled cap, buffer, constraint controls, and candidate items are visible. — Verified 2026-08-27 (Day 1): Maya/Alex/Sam with contributions, $1700 pooled budget, buffer input, must-have/veto/preference checkbox groups, and the 14-item catalog all render.
-- [x] AC-2 (partial): Change a preference or buffer and verify summaries reflect the same value. — Verified 2026-08-27 (Day 1): editing the buffer input and toggling a constraint checkbox both update the visible "available to spend" summary live. `get_trip_context` itself doesn't exist yet — it's a Day 2 WebMCP tool; this item stays open until that tool is wired and can be inspected directly.
-- [ ] AC-3: With no proposal, inspect tools and verify only context/status/proposal tools are available.
-- [ ] AC-4: Submit a valid proposal and verify calculated totals, validation result, rationale, UI state, and tool trace.
-- [ ] AC-6: Reject the proposal, submit a complete revision, and verify the previous allocation is replaced.
-- [ ] AC-7: Approve a valid revision and verify `lock_allocation` appears only after the click.
-- [ ] AC-8: Lock the approved plan and verify it becomes immutable and mutation tools disappear.
-- [ ] AC-9: Observe the tool inspector through every state transition and verify it matches the expected lifecycle.
+- [x] AC-2: Change a preference or buffer and verify summaries and `get_trip_context` reflect the same value. — Verified 2026-08-27 (Day 1) for the visible summary; Day 2 closes this out: `get_trip_context` (called directly against a mocked `document.modelContext` in `src/useWebMCPTools.test.tsx`) returns `pooledBudget: 1700` and `constraints.buffer: 100` matching the seeded state.
+- [x] AC-3: With no proposal, inspect tools and verify only context/status/proposal tools are available. — Verified 2026-08-27 (Day 2) via `src/useWebMCPTools.test.tsx` against a mocked `document.modelContext`: exactly `get_trip_context`, `get_allocation_status`, `propose_allocation` register. Not yet verified against a real WebMCP-capable browser/agent — see AC-12.
+- [x] AC-4: Submit a valid proposal and verify calculated totals, validation result, rationale, UI state, and tool trace. — Verified 2026-08-27 (Day 2, mocked): `propose_allocation` returns a structured `{message, validation}` result, the proposal/rationale render in the Proposal panel, and the call appears in the tool trace.
+- [x] AC-6: Reject the proposal, submit a complete revision, and verify the previous allocation is replaced. — Verified 2026-08-27 (Day 2, mocked): `revise_allocation` replaces the prior item set and rationale, recomputes validation, and returns the plan to review.
+- [x] AC-7: Approve a valid revision and verify `lock_allocation` appears only after the click. — Verified 2026-08-27 (Day 2, mocked): `lock_allocation` is absent even for an already-valid, revised proposal until the UI's Approve button is clicked.
+- [x] AC-8: Lock the approved plan and verify it becomes immutable and mutation tools disappear. — Verified 2026-08-27 (Day 2, mocked): after `lock_allocation`, the plan shows "final and cannot change" and only `get_trip_context`/`get_allocation_status` remain registered.
+- [x] AC-9 (partial): Observe the tool inspector through every state transition and verify it matches the expected lifecycle. — Verified 2026-08-27 (Day 2, mocked) for setup→review→approved→locked and reject-back-to-setup. The in-flight-execution-during-a-state-change edge case below is not yet covered.
 - [ ] AC-11: Load recorded evaluation results and verify every number is linked to a scenario, schema version, and trial count.
 - [ ] AC-12: Complete the golden path on the deployed HTTPS URL in ChatGPT's in-app browser and supported Chrome.
 
 ## Edge cases
 
-- [ ] AC-4: Unknown and duplicate item IDs return structured validation errors without corrupting current state.
-- [ ] AC-5: Test over-budget, buffer breach, missing must-have, vetoed item, and unmet fairness constraints separately and together.
-- [ ] AC-6: Change a hard constraint after approval and verify approval clears and lock disappears.
-- [ ] AC-8: Attempt to call a stale lock tool after rejection and verify finalization cannot occur.
-- [ ] AC-9: Trigger a state change while a tool is in flight and verify the execution completes or cancels cleanly.
+- [x] AC-4: Unknown item IDs reject with an error without corrupting current state. — Verified 2026-08-27 (Day 2, mocked): `propose_allocation` with a bogus item ID rejects (via `resolveItems`' throw becoming a rejected promise) and `get_allocation_status` afterward still shows `status: "setup"`. Duplicate-ID rejection is covered at the validator level by `src/validation.test.ts`, not re-tested at the tool layer.
+- [x] AC-5: Test over-budget, buffer breach, missing must-have, vetoed item, and unmet fairness constraints separately and together. — Verified 2026-08-27 (Day 1) at the validator level (`src/validation.test.ts`, all five violation codes individually) and 2026-08-27 (Day 2) at the tool layer (`propose_allocation` with a missing must-have returns the violation and leaves the plan in review, not approved).
+- [x] AC-6: Change a hard constraint after approval and verify approval clears and lock disappears. — Verified 2026-08-27 (Day 2, mocked): after Approve, editing a constraint (via the UI, the only legitimate path per the spec) returns status to review and unregisters `lock_allocation`.
+- [ ] AC-8: Attempt to call a stale lock tool after rejection and verify finalization cannot occur. — Not yet covered: no test calls a tool reference captured *before* rejection against the store *after* rejection has run.
+- [ ] AC-9: Trigger a state change while a tool is in flight and verify the execution completes or cancels cleanly. — Not yet covered; deferred, see Day 2 implementation notes in the spec.
 - [x] AC-10: Run with `document.modelContext` absent and verify no uncaught errors and a usable human UI. — Verified 2026-08-27 (Day 1): the dev browser has no `document.modelContext`; the compatibility notice renders, and the rest of the workspace (travelers, constraints, catalog) is fully interactive with zero console errors.
 - [x] Responsive (partial): Verify the desktop workspace and narrow mobile stack remain readable and operable. — Verified 2026-08-27 (Day 1) at 375px: no horizontal overflow (`document.body.scrollWidth === innerWidth`), full content still renders, zero console errors. Only checked programmatically (no screenshot capability in this environment) — a visual pass is still worth a human glance before submission.
 - [ ] Empty/error presentation: Verify no matching items and invalid allocation states have explicit, actionable messages.

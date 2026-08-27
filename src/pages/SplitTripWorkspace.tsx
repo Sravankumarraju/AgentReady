@@ -3,24 +3,35 @@ import {
   AirplaneTiltIcon,
   InfoIcon,
   MoonIcon,
-  SunIcon
+  SunIcon,
+  WarningCircleIcon
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { AllocationSummary } from "../components/AllocationSummary";
 import { ConstraintsEditor } from "../components/ConstraintsEditor";
 import { ItemCatalog } from "../components/ItemCatalog";
 import { ProposalPanel } from "../components/ProposalPanel";
+import { ToolInspector } from "../components/ToolInspector";
+import { ToolTracePanel } from "../components/ToolTracePanel";
 import { TripContextPanel } from "../components/TripContextPanel";
 import { canApproveProposal, usePlanStore } from "../usePlanStore";
+import { useWebMCPTools, type WebMCPToolsState } from "../useWebMCPTools";
 
-function useWebMCPSupport(): boolean {
-  const [supported, setSupported] = useState(false);
-
-  useEffect(() => {
-    setSupported(typeof document !== "undefined" && Boolean(document.modelContext));
-  }, []);
-
-  return supported;
+function webMCPStatusView(state: WebMCPToolsState) {
+  if (state.error) {
+    return { label: "WebMCP registration failed", detail: state.error.message, dot: "bg-red-500" };
+  }
+  if (state.registered) {
+    return { label: "WebMCP tools ready", detail: "document.modelContext", dot: "bg-green-500" };
+  }
+  if (state.supported) {
+    return { label: "Registering WebMCP tools…", detail: "document.modelContext", dot: "bg-yellow-500" };
+  }
+  return {
+    label: "WebMCP testing is not enabled",
+    detail: "chrome://flags/#enable-webmcp-testing",
+    dot: "bg-kumo-inactive"
+  };
 }
 
 function ModeToggle() {
@@ -46,11 +57,12 @@ function ModeToggle() {
 }
 
 export default function SplitTripWorkspace() {
-  const { state, actions } = usePlanStore();
-  const webMCPSupported = useWebMCPSupport();
+  const { state, getState, actions } = usePlanStore();
+  const webMCP = useWebMCPTools(state.status, getState, actions);
   const [error, setError] = useState<string | null>(null);
 
   const pooledBudget = state.travelers.reduce((sum, t) => sum + t.contribution, 0);
+  const webMCPStatus = webMCPStatusView(webMCP);
 
   function guarded(action: () => void) {
     try {
@@ -70,31 +82,62 @@ export default function SplitTripWorkspace() {
             <h1 className="text-lg font-semibold text-kumo-default">SplitTrip</h1>
             <Badge variant="secondary">{state.status}</Badge>
           </div>
+          <output
+            className="ml-auto flex items-center gap-2"
+            title={webMCPStatus.detail}
+            aria-live="polite"
+          >
+            <span className={`size-2 rounded-full ${webMCPStatus.dot}`} />
+            <span className="text-xs text-kumo-subtle">{webMCPStatus.label}</span>
+          </output>
           <ModeToggle />
         </div>
       </header>
 
       <main className="flex-1 px-5 py-6">
         <div className="mx-auto max-w-4xl space-y-5">
-          {!webMCPSupported && (
-            <Surface className="rounded-xl p-4 ring ring-kumo-line">
+          {/* Shown only for genuinely stable states (never supported, or a
+              registration failure) — never for the brief in-between while
+              re-registering on a status change, which the header pill above
+              already reflects without a full-width banner flickering on
+              every Propose/Approve/Lock/Reject. */}
+          {(!webMCP.supported || webMCP.error) && (
+            <Surface
+              className={`rounded-xl p-4 ring ${webMCP.error ? "ring-red-500/30" : "ring-kumo-line"}`}
+            >
               <div className="flex gap-3">
-                <InfoIcon
-                  size={20}
-                  weight="bold"
-                  className="mt-0.5 shrink-0 text-kumo-accent"
-                />
+                {webMCP.error ? (
+                  <WarningCircleIcon
+                    size={20}
+                    weight="bold"
+                    className="mt-0.5 shrink-0 text-kumo-danger"
+                  />
+                ) : (
+                  <InfoIcon
+                    size={20}
+                    weight="bold"
+                    className="mt-0.5 shrink-0 text-kumo-accent"
+                  />
+                )}
                 <div>
                   <Text size="sm" bold>
-                    Enable WebMCP testing to let an agent plan this trip
+                    {webMCP.error
+                      ? "WebMCP tool registration failed"
+                      : "Enable WebMCP testing to let an agent plan this trip"}
                   </Text>
                   <p className="mt-1 text-xs text-kumo-subtle">
-                    Enable{" "}
-                    <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">
-                      chrome://flags/#enable-webmcp-testing
-                    </code>
-                    , relaunch Chrome, then reload this page. The workspace below
-                    stays fully usable either way.
+                    {webMCP.error ? (
+                      webMCP.error.message
+                    ) : (
+                      <>
+                        Enable{" "}
+                        <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">
+                          chrome://flags/#enable-webmcp-testing
+                        </code>
+                        , relaunch Chrome, then reload this page. The workspace
+                        below stays fully usable either way.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -135,6 +178,14 @@ export default function SplitTripWorkspace() {
           />
 
           <ItemCatalog items={state.items} />
+
+          <ToolInspector
+            webMCPSupported={webMCP.supported}
+            status={state.status}
+            registeredTools={state.registeredTools}
+          />
+
+          <ToolTracePanel trace={state.trace} />
         </div>
       </main>
 

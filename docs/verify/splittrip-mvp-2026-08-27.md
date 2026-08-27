@@ -72,3 +72,83 @@ remaining edge cases stay unchecked in the test plan because they depend on Day 
 registration and the visible tool trace/inspector), Day 4 (the evaluation harness), or Day 5/6
 (real-agent runs and the deployed-origin golden path). Nothing found here blocks proceeding to
 `fe-review` for the Day 1 diff itself.
+
+---
+
+# Verify log: splittrip-mvp — 2026-08-27 (Day 2)
+
+## Tier used
+
+**Tier 1**, same as Day 1 — gated on `pnpm run build` and `pnpm run test` exit codes.
+
+## Checks run
+
+- `pnpm run test` — exit 0. 39/39 tests passed: the 29 from Day 1 (unchanged, still green after the
+  refactor) plus 10 new tests in `src/useWebMCPTools.test.tsx` covering AC-3 (initial tool set),
+  AC-4/AC-5 (structured valid/invalid `propose_allocation` results, unknown-ID rejection),
+  AC-6 (`revise_allocation` replaces the proposal), AC-7 (the human-only approval gate —
+  `lock_allocation` never appears before an Approve click), AC-8 (safe lock and post-lock tool
+  narrowing), AC-9 (registration lifecycle through every transition, including reject-back-to-setup
+  and constraint-change-after-approval clearing the lock), tool-trace recording, and unregistration on
+  unmount — the same `installModelContext()` mock pattern the Day 0 starter's own tests used.
+- `pnpm run build` — exit 0. Both Worker and client Vite builds succeed with no errors.
+- `pnpm exec tsc --noEmit` — exit 0.
+- Interactive in-browser verification via the Browser pane dev server: header WebMCP status
+  indicator shows "WebMCP testing is not enabled" (correct — no `document.modelContext` here), the
+  Preferences copy correctly reads "at least 50% of these" (confirms the Day 1 code-review fix is
+  live), the Registered WebMCP tools panel shows its correct unsupported-state message, and the Tool
+  trace panel shows "No tool calls yet". Zero console errors.
+- **Not verified in this session**: live WebMCP tool registration against a real WebMCP-capable
+  client. The `chrome-devtools` MCP server configured in this repo's `.mcp.json` specifically for this
+  (`list_webmcp_tools`/`execute_webmcp_tool`) could not attach — no Chrome instance is running in this
+  environment (`Could not connect to Chrome`). All tool-execution evidence above comes from a mocked
+  `document.modelContext`, which exercises the tool logic faithfully but is not proof against a real
+  agent client. The owner should run the golden path in Chrome 149+ (with the WebMCP flag) or
+  ChatGPT's in-app browser before relying on this for the submission demo — this is the same
+  outstanding item noted in Day 0's verify log, now also covering Day 2's actual tool calls.
+
+## Evidence
+
+`docs/test-plans/splittrip-mvp.md` — AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (partial) checked
+off with dated notes inline. AC-8's "stale lock after rejection" and AC-9's "state change while a
+tool is in flight" edge cases are explicitly left unchecked, not silently dropped.
+
+## Code review addendum
+
+A second `code-review` pass (8 finder angles, single-vote verify) found 6 issues, 5 fixed and
+re-verified (41/41 tests, build/typecheck still clean):
+
+- `propose_allocation`/`revise_allocation` called `parseArgs` *before* the try/catch, so a schema
+  validation failure (empty `itemIds`, an over-length rationale) threw without ever reaching the tool
+  trace — moved inside the try, with a new regression test.
+- `ToolInspector.tsx` hand-maintained its own copy of "which tools exist" that already lived in
+  `useWebMCPTools.ts`'s `buildTools()` — three independent review angles converged on this
+  duplication. Extracted a shared `toolNamesForStatus(status)` both files now import; the inspector
+  now shows exactly the tools valid for the current status (a closer match to AC-9's wording) instead
+  of a fixed five-tool list with "(unavailable)" suffixes.
+- `Promise.all` over the tool registrations rejects as a whole if any single tool's registration
+  rejects, but the catch path never told the UI — tools that DID register stayed live while
+  `ToolInspector` reported none registered. Now the catch path explicitly reports zero registered
+  tools (fail-closed for the UI, since it can undercount but must never overcount what's callable).
+- The compatibility banner regressed from "stable for the session" to "flickers on every status
+  transition," since it kept keying off `!webMCP.registered` (which the effect resets on every
+  re-run) instead of the two states that actually warrant a full banner (never supported, or a
+  registration failure) — the header's small status pill already covers the transient
+  "registering…" state.
+- A test named for "constraint changes after approval" actually only clicked Reject, never editing a
+  constraint — the docs cited it as covering AC-6's constraint-edit scenario, which was untested. Kept
+  the Reject test (renamed to match what it does) and added a new test that edits the buffer through
+  the UI while approved, confirming `lock_allocation` unregisters and the plan returns to review.
+
+One finding was left open rather than fixed: agent-triggered tool failures only appear in the Tool
+Trace panel, never in the human-facing error banner that human-triggered failures use. This is
+arguably intentional layering (the trace panel is the transparency surface for agent activity per
+AC-4/AC-9's own wording) rather than a clear bug, so it's recorded here as a judgment call rather than
+forced into a fix without clearer spec guidance.
+
+## Outcome
+
+**PASS** for Day 2's scope (tool handlers, reactive registration lifecycle, visible tool trace and
+inspector), conditional on the owner completing the real-browser/real-agent check noted above before
+submission. AC-11 (evaluation evidence) and AC-12 (deployed-origin golden path in ChatGPT/Chrome) stay
+open for Day 4 and Day 5/6 respectively.

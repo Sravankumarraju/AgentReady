@@ -1,0 +1,296 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import SplitTripWorkspace from "./pages/SplitTripWorkspace";
+
+type RegisteredTool = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  annotations?: { readOnlyHint?: boolean; untrustedContentHint?: boolean };
+  execute: (args: unknown) => Promise<unknown>;
+};
+
+function installModelContext() {
+  const tools = new Map<string, RegisteredTool>();
+  const modelContext = {
+    async registerTool(
+      tool: RegisteredTool,
+      options: { signal?: AbortSignal } = {}
+    ) {
+      tools.set(tool.name, tool);
+      options.signal?.addEventListener("abort", () => {
+        if (tools.get(tool.name) === tool) tools.delete(tool.name);
+      });
+    }
+  };
+
+  Object.defineProperty(document, "modelContext", {
+    configurable: true,
+    value: modelContext
+  });
+
+  return tools;
+}
+
+const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "food-tasting", "trans-bikes"];
+
+describe("WebMCP tool registration (AC-3, AC-9)", () => {
+  it("registers only get_trip_context, get_allocation_status, and propose_allocation when no proposal exists", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+
+    await waitFor(() =>
+      expect(screen.getByText("WebMCP tools ready")).toBeInTheDocument()
+    );
+    expect([...tools.keys()].sort()).toEqual([
+      "get_allocation_status",
+      "get_trip_context",
+      "propose_allocation"
+    ]);
+  });
+
+  it("unregisters every tool when the app unmounts", async () => {
+    const tools = installModelContext();
+    const view = render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+    view.unmount();
+    expect(tools.size).toBe(0);
+  });
+
+  it("surfaces a registration failure", async () => {
+    Object.defineProperty(document, "modelContext", {
+      configurable: true,
+      value: {
+        registerTool() {
+          return Promise.reject(new Error("Tools are blocked on this page."));
+        }
+      }
+    });
+    render(<SplitTripWorkspace />);
+    await waitFor(() =>
+      expect(screen.getByText("WebMCP tool registration failed")).toBeInTheDocument()
+    );
+    expect(screen.getByText("Tools are blocked on this page.")).toBeInTheDocument();
+  });
+});
+
+describe("get_trip_context and get_allocation_status", () => {
+  it("return the current typed state, matching visible constraint edits (AC-2)", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    const context = (await tools.get("get_trip_context")!.execute({})) as {
+      pooledBudget: number;
+      constraints: { buffer: number };
+    };
+    expect(context.pooledBudget).toBe(1700);
+    expect(context.constraints.buffer).toBe(100);
+
+    const status = (await tools.get("get_allocation_status")!.execute({})) as {
+      status: string;
+      proposal: unknown;
+    };
+    expect(status.status).toBe("setup");
+    expect(status.proposal).toBeNull();
+  });
+});
+
+describe("propose_allocation (AC-4, AC-5)", () => {
+  it("accepts a valid allocation, returns a structured result, and moves to review", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    const result = (await tools.get("propose_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Keeps the cabin, skips intense activities, fits the buffer."
+    })) as { validation: { valid: boolean } };
+
+    expect(result.validation.valid).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByText("Awaiting human review")).toBeInTheDocument()
+    );
+    expect(
+      screen.getByText("Keeps the cabin, skips intense activities, fits the buffer.")
+    ).toBeInTheDocument();
+  });
+
+  it("returns structured violations for an invalid allocation without approving it", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    const result = (await tools.get("propose_allocation")!.execute({
+      itemIds: ["act-hike"],
+      rationale: "Missing the required cabin."
+    })) as { validation: { valid: boolean; violations: Array<{ code: string }> } };
+
+    expect(result.validation.valid).toBe(false);
+    expect(result.validation.violations.map((v) => v.code)).toContain(
+      "missing_must_have"
+    );
+    await waitFor(() =>
+      expect(screen.getByText("missing must have")).toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  });
+
+  it("rejects an unknown item ID without corrupting existing state", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await expect(
+      tools.get("propose_allocation")!.execute({
+        itemIds: ["not-a-real-item"],
+        rationale: "Bogus."
+      })
+    ).rejects.toThrow(/does not exist/);
+
+    const status = (await tools.get("get_allocation_status")!.execute({})) as {
+      status: string;
+    };
+    expect(status.status).toBe("setup");
+  });
+
+  it("traces a call that fails input-schema validation, not just store-level failures", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await expect(
+      tools.get("propose_allocation")!.execute({ itemIds: [], rationale: "" })
+    ).rejects.toThrow();
+
+    await waitFor(() =>
+      expect(screen.getAllByText("propose_allocation").length).toBeGreaterThan(0)
+    );
+    expect(screen.getByText("error")).toBeInTheDocument();
+  });
+});
+
+describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () => {
+  it("replaces the complete allocation, keeps lock unavailable until human approval, then locks", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await tools.get("propose_allocation")!.execute({
+      itemIds: ["act-hike"],
+      rationale: "First idea, missing the cabin."
+    });
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual([
+        "get_allocation_status",
+        "get_trip_context",
+        "revise_allocation"
+      ])
+    );
+
+    const revised = (await tools.get("revise_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Better idea, includes the cabin."
+    })) as { validation: { valid: boolean } };
+    expect(revised.validation.valid).toBe(true);
+
+    // lock_allocation must not exist yet — only the human's Approve click grants it (AC-7).
+    expect(tools.has("lock_allocation")).toBe(false);
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Approve" })).not.toBeDisabled()
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    // revise_allocation stays available even once approved — the plan's tool
+    // table gates it on "not locked", not on "review only" (docs/splittrip-webmcp-plan.md).
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual([
+        "get_allocation_status",
+        "get_trip_context",
+        "lock_allocation",
+        "revise_allocation"
+      ])
+    );
+
+    await tools.get("lock_allocation")!.execute({});
+    await waitFor(() =>
+      expect(screen.getByText("This allocation is final and cannot change.")).toBeInTheDocument()
+    );
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual(["get_allocation_status", "get_trip_context"])
+    );
+  });
+
+  it("clears approval when the human rejects an approved proposal, allowing a fresh proposal", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await tools.get("propose_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Valid plan."
+    });
+    await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual([
+        "get_allocation_status",
+        "get_trip_context",
+        "propose_allocation"
+      ])
+    );
+  });
+
+  it("clears approval and unregisters lock_allocation when a constraint changes after approval", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await tools.get("propose_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Valid plan."
+    });
+    await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
+
+    // Edit a real constraint through the UI — the only legitimate way to
+    // change one — rather than clicking Reject.
+    fireEvent.change(screen.getByLabelText("Protected buffer ($)"), {
+      target: { value: "200" }
+    });
+
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual([
+        "get_allocation_status",
+        "get_trip_context",
+        "revise_allocation"
+      ])
+    );
+    expect(screen.getByText("Awaiting human review")).toBeInTheDocument();
+  });
+});
+
+describe("tool trace and inspector", () => {
+  it("records every tool call in the visible trace", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await tools.get("get_trip_context")!.execute({});
+    await tools.get("propose_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Traced proposal."
+    });
+
+    await waitFor(() =>
+      expect(screen.getAllByText("get_trip_context").length).toBeGreaterThan(0)
+    );
+    expect(screen.getByText("propose_allocation")).toBeInTheDocument();
+    expect(screen.queryByText("No tool calls yet")).not.toBeInTheDocument();
+  });
+});

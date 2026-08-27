@@ -64,6 +64,15 @@ export type ValidationResult = {
   violations: ConstraintViolation[];
 };
 
+export type ToolTraceEntry = {
+  id: string;
+  tool: string;
+  args: unknown;
+  result?: unknown;
+  error?: string;
+  timestamp: string;
+};
+
 export type PlanState = {
   travelers: Traveler[];
   items: Item[];
@@ -71,4 +80,6 @@ export type PlanState = {
   status: PlanStatus;
   proposal: Proposal | null;
   validation: ValidationResult | null;
+  trace: ToolTraceEntry[];
+  registeredTools: string[];
 };
