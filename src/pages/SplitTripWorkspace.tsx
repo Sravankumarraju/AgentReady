@@ -166,6 +166,7 @@ export default function SplitTripWorkspace() {
             buffer={state.constraints.buffer}
             validation={state.validation}
             status={state.status}
+            proposalCount={state.proposalCount}
           />
 
           <ProposalPanel

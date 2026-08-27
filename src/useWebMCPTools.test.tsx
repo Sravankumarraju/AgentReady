@@ -243,6 +243,12 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
         "propose_allocation"
       ])
     );
+    expect(screen.getByText("Revision required")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The previous proposal was rejected. Ask the agent to submit a new allocation with propose_allocation."
+      )
+    ).toBeInTheDocument();
   });
 
   it("clears approval and unregisters lock_allocation when a constraint changes after approval", async () => {

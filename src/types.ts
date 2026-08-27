@@ -80,6 +80,11 @@ export type PlanState = {
   status: PlanStatus;
   proposal: Proposal | null;
   validation: ValidationResult | null;
+  // Counts every propose_allocation/revise_allocation call. Lets the UI tell
+  // "nothing proposed yet" apart from "a proposal was rejected" when
+  // status is back to "setup" with no current proposal — the journey doc
+  // requires explaining why revision is required, not just that none exists.
+  proposalCount: number;
   trace: ToolTraceEntry[];
   registeredTools: string[];
 };

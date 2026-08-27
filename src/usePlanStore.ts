@@ -17,6 +17,7 @@ function initialState(): PlanState {
     status: "setup",
     proposal: null,
     validation: null,
+    proposalCount: 0,
     trace: [],
     registeredTools: []
   };
@@ -72,6 +73,7 @@ export function usePlanStore(): {
         ...current,
         proposal: { itemIds, rationale } satisfies Proposal,
         validation,
+        proposalCount: current.proposalCount + 1,
         status: "review"
       });
       return validation;

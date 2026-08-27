@@ -6,12 +6,14 @@ export function AllocationSummary({
   pooledBudget,
   buffer,
   validation,
-  status
+  status,
+  proposalCount
 }: {
   pooledBudget: number;
   buffer: number;
   validation: ValidationResult | null;
   status: PlanStatus;
+  proposalCount: number;
 }) {
   const spendable = pooledBudget - buffer;
 
@@ -66,14 +68,22 @@ export function AllocationSummary({
         </>
       )}
 
-      {!validation && (
-        <Banner
-          variant="secondary"
-          icon={<InfoIcon size={18} weight="bold" />}
-          title="No proposal yet"
-          description="An agent proposes an allocation through the WebMCP tools once they're registered."
-        />
-      )}
+      {!validation &&
+        (proposalCount > 0 ? (
+          <Banner
+            variant="alert"
+            icon={<InfoIcon size={18} weight="bold" />}
+            title="Revision required"
+            description="The previous proposal was rejected. Ask the agent to submit a new allocation with propose_allocation."
+          />
+        ) : (
+          <Banner
+            variant="secondary"
+            icon={<InfoIcon size={18} weight="bold" />}
+            title="No proposal yet"
+            description="An agent proposes an allocation through the WebMCP tools once they're registered."
+          />
+        ))}
     </Surface>
   );
 }
