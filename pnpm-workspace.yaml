@@ -1,0 +1,8 @@
+onlyBuiltDependencies:
+  - core-js-pure
+  - esbuild
+  - workerd
+allowBuilds:
+  core-js-pure: true
+  esbuild: true
+  workerd: true
