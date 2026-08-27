@@ -21,6 +21,10 @@ Net-new public SplitTrip planning workspace with state-aware WebMCP tools and a 
 | `src/pages/SplitTripWorkspace.tsx` | LIVE (Day 2 update) | Wires `useWebMCPTools` in place of Day 1's capability-only `useWebMCPSupport`; adds the header WebMCP status indicator, `ToolInspector`, and `ToolTracePanel`. |
 | `src/client.tsx`, `src/server.ts`, `src/styles.css`, `src/webmcp.d.ts`, `src/test/setup.ts`, `wrangler.jsonc` | LIVE | Day 0 scaffold infrastructure; committed `d65c749`. Unchanged by Day 1. |
 | `index.html` | LIVE | Day 0 scaffold; committed `d65c749`. Day 1 updates the `<title>`/description from the starter's todo-app copy to SplitTrip's. |
+| `src/types.ts`, `src/usePlanStore.ts`, `src/components/AllocationSummary.tsx` | LIVE (Day 3 update) | Added `proposalCount` to `PlanState` so the UI can distinguish "never proposed" from "proposed and rejected" per the journey doc's "explains why revision is required" requirement. |
+| `src/validation.ts` | LIVE (Day 4 update) | Exported a new `isItemVetoed(item, constraints)` helper, extracted from `validateAllocation`'s inline veto check, so the evaluation harness scores against the exact same veto logic rather than a re-implementation. |
+| `src/eval/scenarios.ts`, `strategies.ts`, `runEvaluation.ts` | LIVE (Day 4, new) | The evaluation harness: 5 constraint scenarios × 3 catalog orderings, scored via `validateAllocation()`, comparing a scripted constraint-blind "baseline" strategy against a scripted constraint-aware "refined" strategy. Explicitly scripted, not real agent runs — see `docs/specs/splittrip-mvp.md`'s Day 4 notes. |
+| `src/components/EvaluationPanel.tsx` | LIVE (Day 4, new) | Pure presentational component (`outcomes`, `methodologyNote` props) satisfying AC-11; `src/pages/SplitTripWorkspace.tsx` is the sole call site of `runAllTrials()`, chosen so Day 5 can swap in real recorded data without touching this file. |
 
 ## Nav wiring needed
 

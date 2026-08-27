@@ -6,14 +6,18 @@ import {
   SunIcon,
   WarningCircleIcon
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AllocationSummary } from "../components/AllocationSummary";
 import { ConstraintsEditor } from "../components/ConstraintsEditor";
+import { EvaluationPanel } from "../components/EvaluationPanel";
 import { ItemCatalog } from "../components/ItemCatalog";
 import { ProposalPanel } from "../components/ProposalPanel";
 import { ToolInspector } from "../components/ToolInspector";
 import { ToolTracePanel } from "../components/ToolTracePanel";
 import { TripContextPanel } from "../components/TripContextPanel";
+import { EVAL_SCENARIOS } from "../eval/scenarios";
+import { CATALOG_ORDERINGS } from "../eval/strategies";
+import { runAllTrials } from "../eval/runEvaluation";
 import { canApproveProposal, usePlanStore } from "../usePlanStore";
 import { useWebMCPTools, type WebMCPToolsState } from "../useWebMCPTools";
 
@@ -62,6 +66,15 @@ export default function SplitTripWorkspace() {
   const [error, setError] = useState<string | null>(null);
 
   const pooledBudget = state.travelers.reduce((sum, t) => sum + t.contribution, 0);
+
+  // Fully deterministic — same scripted scenarios/strategies every time,
+  // scored by the app's own real validateAllocation(). Recomputing on mount
+  // is equivalent to reading a recorded result, since there is nothing
+  // non-deterministic to vary between runs. Day 5 swaps this call (and only
+  // this call) for a loader over real recorded ChatGPT/Chrome trial data —
+  // EvaluationPanel itself only ever consumes the outcomes array.
+  const evalOutcomes = useMemo(() => runAllTrials(), []);
+  const evalMethodologyNote = `${EVAL_SCENARIOS.length} constraint scenarios × ${CATALOG_ORDERINGS.length} catalog orderings (${EVAL_SCENARIOS.length * CATALOG_ORDERINGS.length} trials per schema)`;
   const webMCPStatus = webMCPStatusView(webMCP);
 
   function guarded(action: () => void) {
@@ -187,6 +200,8 @@ export default function SplitTripWorkspace() {
           />
 
           <ToolTracePanel trace={state.trace} />
+
+          <EvaluationPanel outcomes={evalOutcomes} methodologyNote={evalMethodologyNote} />
         </div>
       </main>
 

@@ -13,6 +13,15 @@ function itemName(items: Item[], id: string): string {
   return items.find((item) => item.id === id)?.name ?? id;
 }
 
+// Shared by validateAllocation below and the evaluation harness (src/eval/),
+// so both ever check exactly one veto rule against the real catalog.
+export function isItemVetoed(item: Item, constraints: TripConstraints): boolean {
+  return (
+    constraints.vetoedItemIds.includes(item.id) ||
+    item.tags.some((tag) => constraints.vetoedTags.includes(tag))
+  );
+}
+
 // The single place that turns a raw agent- or UI-supplied list of item IDs
 // into real catalog items. Both the proposal/revision path and any future
 // WebMCP tool handler call this, so unknown/duplicate IDs are rejected the
@@ -105,13 +114,9 @@ export function validateAllocation(
     });
   }
 
-  const vetoedById = itemIds.filter((id) =>
-    constraints.vetoedItemIds.includes(id)
-  );
-  const vetoedByTag = resolved
-    .filter((item) => item.tags.some((tag) => constraints.vetoedTags.includes(tag)))
+  const vetoedIds = resolved
+    .filter((item) => isItemVetoed(item, constraints))
     .map((item) => item.id);
-  const vetoedIds = [...new Set([...vetoedById, ...vetoedByTag])];
   if (vetoedIds.length > 0) {
     violations.push({
       code: "contains_veto",
