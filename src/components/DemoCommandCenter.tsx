@@ -1,5 +1,11 @@
-import { Button, Surface } from "@cloudflare/kumo";
-import { ArrowClockwiseIcon, CheckIcon, CopyIcon, SparkleIcon } from "@phosphor-icons/react";
+import { Badge, Button, Surface } from "@cloudflare/kumo";
+import {
+  ArrowClockwiseIcon,
+  CheckIcon,
+  CopyIcon,
+  PlayCircleIcon,
+  SparkleIcon
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import type { TripPreset } from "../fixtures";
 import type { PlanStatus } from "../types";
@@ -21,7 +27,11 @@ export function DemoCommandCenter({
   pooledBudget,
   travelerCount,
   onSelectPreset,
-  onReset
+  onReset,
+  onSimulate,
+  canSimulate,
+  isSimulating,
+  simulationCaption
 }: {
   presets: TripPreset[];
   activePresetId: string;
@@ -31,6 +41,10 @@ export function DemoCommandCenter({
   travelerCount: number;
   onSelectPreset: (preset: TripPreset) => void;
   onReset: () => void;
+  onSimulate: () => void;
+  canSimulate: boolean;
+  isSimulating: boolean;
+  simulationCaption: string;
 }) {
   const [copied, setCopied] = useState(false);
   const activePreset = presets.find((preset) => preset.id === activePresetId) ?? presets[0];
@@ -128,6 +142,7 @@ export function DemoCommandCenter({
                 type="button"
                 size="sm"
                 variant={preset.id === activePreset.id ? "primary" : "secondary"}
+                disabled={isSimulating}
                 onClick={() => onSelectPreset(preset)}
               >
                 {preset.name}
@@ -144,7 +159,14 @@ export function DemoCommandCenter({
               <Button type="button" size="sm" variant="ghost" onClick={copyPrompt} icon={copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}>
                 {copied ? "Copied" : "Copy prompt"}
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={onReset} icon={<ArrowClockwiseIcon size={14} />}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={isSimulating}
+                onClick={onReset}
+                icon={<ArrowClockwiseIcon size={14} />}
+              >
                 Start over
               </Button>
             </div>
@@ -152,8 +174,55 @@ export function DemoCommandCenter({
           <p className="mt-3 border-l-2 border-[#ff7657] pl-3 text-sm leading-6 text-kumo-default">
             &ldquo;{activePreset.prompt}&rdquo;
           </p>
+
+          <div className="mt-4 border-t border-dashed border-[color-mix(in_srgb,var(--splittrip-coral)_45%,var(--splittrip-line))] pt-3">
+            {isSimulating ? (
+              <div className="flex items-center gap-2">
+                <span className="relative flex size-2.5">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#ff7657] opacity-60" />
+                  <span className="relative inline-flex size-2.5 rounded-full bg-[#ff7657]" />
+                </span>
+                <p className="text-xs font-medium text-kumo-default" role="status" aria-live="polite">
+                  {simulationCaption}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-kumo-default">No agent handy?</p>
+                  <p className="text-[11px] text-kumo-subtle">
+                    Watch the exact same tool calls run on a script, end to end.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={!canSimulate}
+                  onClick={onSimulate}
+                  icon={<PlayCircleIcon size={15} weight="fill" />}
+                >
+                  Watch a simulated run
+                </Button>
+              </div>
+            )}
+            {!canSimulate && !isSimulating && (
+              <p className="mt-1.5 text-[11px] text-kumo-subtle">
+                Available once a proposal isn&apos;t already in review — <button type="button" className="underline" onClick={onReset}>start over</button> to replay it.
+              </p>
+            )}
+          </div>
         </div>
       </div>
+
+      {isSimulating && (
+        <div className="flex items-center gap-2 border-t border-[var(--splittrip-line)] bg-[color-mix(in_srgb,var(--splittrip-coral)_10%,transparent)] px-5 py-2.5 sm:px-6">
+          <Badge variant="warning">SIMULATED — NO LIVE AGENT</Badge>
+          <span className="text-[11px] text-kumo-subtle">
+            Every step below is the real code a live WebMCP agent would run.
+          </span>
+        </div>
+      )}
     </Surface>
   );
 }

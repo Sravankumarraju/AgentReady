@@ -19,10 +19,11 @@ import { ToolInspector } from "../components/ToolInspector";
 import { ToolTracePanel } from "../components/ToolTracePanel";
 import { TripContextPanel } from "../components/TripContextPanel";
 import { EVAL_SCENARIOS } from "../eval/scenarios";
-import { CATALOG_ORDERINGS } from "../eval/strategies";
+import { CATALOG_ORDERINGS, orderItems, refinedStrategy } from "../eval/strategies";
 import { TRIP_PRESETS, type TripPreset } from "../fixtures";
 import { runAllTrials } from "../eval/runEvaluation";
 import { canApproveProposal, usePlanStore } from "../usePlanStore";
+import { useSimulatedRun } from "../useSimulatedRun";
 import { useToolRegistrationToasts } from "../useToolRegistrationToasts";
 import { useWebMCPTools, type WebMCPToolsState } from "../useWebMCPTools";
 
@@ -93,6 +94,8 @@ export default function SplitTripWorkspace() {
     }
   }
 
+  const simulation = useSimulatedRun(actions);
+
   function selectPreset(preset: TripPreset) {
     guarded(() => actions.resetPlan(preset.constraints));
     setActivePresetId(preset.id);
@@ -102,6 +105,20 @@ export default function SplitTripWorkspace() {
     const activePreset =
       TRIP_PRESETS.find((preset) => preset.id === activePresetId) ?? TRIP_PRESETS[0];
     guarded(() => actions.resetPlan(activePreset.constraints));
+    simulation.reset();
+  }
+
+  // Drives the simulation with the exact same constraint-aware logic proven
+  // in the Evaluation panel above (15/15 success, 0 violations) — not a
+  // separate hand-picked item list that could drift from the group's
+  // current constraints.
+  function startSimulation() {
+    const strategyResult = refinedStrategy(
+      orderItems(state.items, "catalog-order"),
+      state.constraints,
+      state.travelers
+    );
+    void simulation.run(strategyResult.itemIds, strategyResult.rationale);
   }
 
   return (
@@ -197,6 +214,10 @@ export default function SplitTripWorkspace() {
             travelerCount={state.travelers.length}
             onSelectPreset={selectPreset}
             onReset={resetPlan}
+            onSimulate={startSimulation}
+            canSimulate={state.status === "setup" && !simulation.isRunning}
+            isSimulating={simulation.isRunning}
+            simulationCaption={simulation.caption}
           />
 
           {state.status === "locked" && state.proposal && state.validation && (

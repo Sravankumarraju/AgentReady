@@ -1,6 +1,6 @@
 import { Toasty } from "@cloudflare/kumo";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SplitTripWorkspace from "./SplitTripWorkspace";
 
 describe("SplitTripWorkspace", () => {
@@ -93,5 +93,41 @@ describe("SplitTripWorkspace", () => {
     expect(screen.getByText("One weekend. Three travelers. Zero group-chat chaos.")).toBeInTheDocument();
     expect(screen.getByText("WebMCP tools, trace, and evaluation")).toBeInTheDocument();
     expect(container.querySelector(".splittrip-evidence")).not.toHaveAttribute("open");
+  });
+
+  describe("simulated demo run", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("plays through propose, approve, and lock without a real agent, ending on the locked summary", async () => {
+      render(<Toasty><SplitTripWorkspace /></Toasty>);
+
+      expect(screen.getByText("No agent handy?")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /watch a simulated run/i }));
+
+      // The button becomes an in-progress caption immediately, honestly
+      // labeled as a simulation, not a live agent.
+      expect(screen.getByText("SIMULATED — NO LIVE AGENT")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /watch a simulated run/i })
+      ).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(screen.getByText("Everyone agreed. It's official.")).toBeInTheDocument();
+      expect(screen.queryByText("SIMULATED — NO LIVE AGENT")).not.toBeInTheDocument();
+      // The button reappears once the plan is locked... except propose_allocation
+      // requires status "setup", so it should now be disabled instead.
+      expect(
+        screen.getByRole("button", { name: /watch a simulated run/i })
+      ).toBeDisabled();
+    });
   });
 });
