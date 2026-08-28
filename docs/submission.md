@@ -6,7 +6,7 @@ standard Devpost fields. Update the bracketed items — `[ ]` — before submitt
 already accurate to the shipped build.
 
 **Live URL:** https://splittrip.splittrip.workers.dev
-**Repo:** https://github.com/Sravankumarraju/AgentReady (confirm this is the URL you want public — it's currently a private working repo; open it or fork to a dedicated public repo before submitting, since the rules require a public source repository)
+**Repo:** https://github.com/Sravankumarraju/AgentReady (public — confirmed)
 **License:** MIT (`LICENSE` in the repo root)
 **Demo video:** `[ ] YouTube link — not recorded yet`
 
