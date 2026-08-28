@@ -49,6 +49,38 @@ describe("WebMCP tool registration (AC-3, AC-9)", () => {
     ]);
   });
 
+  it("lets an in-flight call complete even though it triggers its own tool's unregistration", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    // Capture the reference before calling it. Calling propose_allocation
+    // changes status setup -> review, which is exactly the state change that
+    // invalidates propose_allocation's own registration (AC-9) — this call
+    // is "in flight" relative to that abort happening underneath it.
+    const proposeTool = tools.get("propose_allocation")!;
+    const result = (await proposeTool.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "In-flight completion check."
+    })) as { validation: { valid: boolean } };
+
+    // The call completed successfully despite its own tool being
+    // unregistered as a side effect of the very state change it caused —
+    // aborting a registration never touches an already-dispatched execute().
+    // React flushes the abort/re-register effect on its own schedule, not
+    // synchronously within this await, so the old tool can still technically
+    // be called for a brief window after — another way "in flight" work is
+    // never broken by a concurrent state change.
+    expect(result.validation.valid).toBe(true);
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual([
+        "get_allocation_status",
+        "get_trip_context",
+        "revise_allocation"
+      ])
+    );
+  });
+
   it("unregisters every tool when the app unmounts", async () => {
     const tools = installModelContext();
     const view = render(<SplitTripWorkspace />);

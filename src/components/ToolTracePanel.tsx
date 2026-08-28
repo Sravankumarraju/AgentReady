@@ -1,4 +1,4 @@
-import { Badge, Code, Empty, Surface, Text } from "@cloudflare/kumo";
+import { Badge, Code, Surface, Text } from "@cloudflare/kumo";
 import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ToolTraceEntry } from "../types";
 
@@ -15,12 +15,14 @@ export function ToolTracePanel({ trace }: { trace: ToolTraceEntry[] }) {
       </div>
 
       {reversed.length === 0 ? (
-        <div className="mt-3">
-          <Empty
-            icon={<ListMagnifyingGlassIcon size={28} />}
-            title="No tool calls yet"
-            description="Agent tool calls will appear here as they happen."
-          />
+        <div className="mt-3 flex flex-col items-center gap-2 py-10 text-center">
+          <ListMagnifyingGlassIcon size={28} className="text-kumo-inactive" />
+          <Text size="sm" bold>
+            No tool calls yet
+          </Text>
+          <Text size="xs" variant="secondary">
+            Agent tool calls will appear here as they happen.
+          </Text>
         </div>
       ) : (
         <ul className="mt-3 space-y-3">
