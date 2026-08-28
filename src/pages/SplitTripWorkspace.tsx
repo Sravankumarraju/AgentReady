@@ -12,6 +12,7 @@ import { AllocationSummary } from "../components/AllocationSummary";
 import { ConstraintsEditor } from "../components/ConstraintsEditor";
 import { DemoCommandCenter } from "../components/DemoCommandCenter";
 import { EvaluationPanel } from "../components/EvaluationPanel";
+import { HelpGuide } from "../components/HelpGuide";
 import { ItemCatalog } from "../components/ItemCatalog";
 import { LockedTripSummary } from "../components/LockedTripSummary";
 import { ProposalPanel } from "../components/ProposalPanel";
@@ -143,6 +144,7 @@ export default function SplitTripWorkspace() {
             <span className={`size-2 rounded-full ${webMCPStatus.dot}`} />
             <span className="hidden text-xs text-kumo-subtle sm:inline">{webMCPStatus.label}</span>
           </output>
+          <HelpGuide />
           <ModeToggle />
         </div>
       </header>

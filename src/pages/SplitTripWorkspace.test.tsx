@@ -95,6 +95,26 @@ describe("SplitTripWorkspace", () => {
     expect(container.querySelector(".splittrip-evidence")).not.toHaveAttribute("open");
   });
 
+  it("opens the help guide explaining the human/agent flow and closes it again", () => {
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
+
+    expect(screen.queryByText("How SplitTrip works")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "How SplitTrip works" }));
+
+    expect(screen.getByText("How SplitTrip works")).toBeInTheDocument();
+    // Every stage names both actors, not just one.
+    expect(screen.getAllByText("Human").length).toBe(4);
+    expect(screen.getAllByText("Agent").length).toBe(4);
+    // The core safety claim and the five real tool names are present.
+    expect(screen.getAllByText("lock_allocation").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("propose_allocation").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("revise_allocation").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("How SplitTrip works")).not.toBeInTheDocument();
+  });
+
   describe("simulated demo run", () => {
     beforeEach(() => {
       vi.useFakeTimers();
