@@ -4,14 +4,14 @@ import { useMemo, useState } from "react";
 import type { Item, ItemCategory, TripConstraints } from "../types";
 import { isItemVetoed } from "../validation";
 
-const CATEGORY_ORDER: ItemCategory[] = [
+export const CATEGORY_ORDER: ItemCategory[] = [
   "lodging",
   "activities",
   "food",
   "transport"
 ];
 
-const CATEGORY_LABELS: Record<ItemCategory, string> = {
+export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   lodging: "Lodging",
   activities: "Activities",
   food: "Food",

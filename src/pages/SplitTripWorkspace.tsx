@@ -13,6 +13,7 @@ import { ConstraintsEditor } from "../components/ConstraintsEditor";
 import { DemoCommandCenter } from "../components/DemoCommandCenter";
 import { EvaluationPanel } from "../components/EvaluationPanel";
 import { ItemCatalog } from "../components/ItemCatalog";
+import { LockedTripSummary } from "../components/LockedTripSummary";
 import { ProposalPanel } from "../components/ProposalPanel";
 import { ToolInspector } from "../components/ToolInspector";
 import { ToolTracePanel } from "../components/ToolTracePanel";
@@ -22,6 +23,7 @@ import { CATALOG_ORDERINGS } from "../eval/strategies";
 import { TRIP_PRESETS, type TripPreset } from "../fixtures";
 import { runAllTrials } from "../eval/runEvaluation";
 import { canApproveProposal, usePlanStore } from "../usePlanStore";
+import { useToolRegistrationToasts } from "../useToolRegistrationToasts";
 import { useWebMCPTools, type WebMCPToolsState } from "../useWebMCPTools";
 
 function webMCPStatusView(state: WebMCPToolsState) {
@@ -66,6 +68,7 @@ function ModeToggle() {
 export default function SplitTripWorkspace() {
   const { state, getState, actions } = usePlanStore();
   const webMCP = useWebMCPTools(state.status, getState, actions);
+  useToolRegistrationToasts(state.registeredTools);
   const [error, setError] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState(TRIP_PRESETS[0].id);
 
@@ -196,6 +199,14 @@ export default function SplitTripWorkspace() {
             onReset={resetPlan}
           />
 
+          {state.status === "locked" && state.proposal && state.validation && (
+            <LockedTripSummary
+              proposal={state.proposal}
+              items={state.items}
+              validation={state.validation}
+            />
+          )}
+
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
             <div className="min-w-0 space-y-6">
               <ConstraintsEditor
@@ -245,7 +256,23 @@ export default function SplitTripWorkspace() {
                 <CaretDownIcon size={17} weight="bold" />
               </span>
             </summary>
-            <div className="grid gap-5 border-t border-[var(--splittrip-line)] p-5 sm:p-7 lg:grid-cols-2">
+            <div className="border-t border-[var(--splittrip-line)] px-5 pt-5 sm:px-7">
+              <p className="max-w-3xl text-xs leading-5 text-kumo-subtle">
+                <strong className="text-kumo-default">This isn&apos;t a permission check the agent could ignore —</strong>{" "}
+                <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">
+                  lock_allocation
+                </code>{" "}
+                doesn&apos;t exist as a callable tool until you click Approve, and disappears the
+                instant you reject or change a constraint. There is no server to route around: the
+                inspector below shows the live, browser-native{" "}
+                <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">
+                  document.modelContext
+                </code>{" "}
+                tool registry an agent actually queries, updating in real time as the plan moves
+                through setup → review → approved → locked.
+              </p>
+            </div>
+            <div className="grid gap-5 p-5 pt-4 sm:p-7 sm:pt-4 lg:grid-cols-2">
               <ToolInspector
                 webMCPSupported={webMCP.supported}
                 status={state.status}

@@ -1,3 +1,4 @@
+import { Toasty } from "@cloudflare/kumo";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import SplitTripWorkspace from "./pages/SplitTripWorkspace";
@@ -37,7 +38,7 @@ const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "food-tasting", "trans-bikes"]
 describe("WebMCP tool registration (AC-3, AC-9)", () => {
   it("registers only get_trip_context, get_allocation_status, and propose_allocation when no proposal exists", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
 
     await waitFor(() =>
       expect(screen.getByText("WebMCP tools ready")).toBeInTheDocument()
@@ -51,7 +52,7 @@ describe("WebMCP tool registration (AC-3, AC-9)", () => {
 
   it("lets an in-flight call complete even though it triggers its own tool's unregistration", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     // Capture the reference before calling it. Calling propose_allocation
@@ -83,7 +84,7 @@ describe("WebMCP tool registration (AC-3, AC-9)", () => {
 
   it("unregisters every tool when the app unmounts", async () => {
     const tools = installModelContext();
-    const view = render(<SplitTripWorkspace />);
+    const view = render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
     view.unmount();
     expect(tools.size).toBe(0);
@@ -98,7 +99,7 @@ describe("WebMCP tool registration (AC-3, AC-9)", () => {
         }
       }
     });
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() =>
       expect(screen.getByText("WebMCP tool registration failed")).toBeInTheDocument()
     );
@@ -109,7 +110,7 @@ describe("WebMCP tool registration (AC-3, AC-9)", () => {
 describe("get_trip_context and get_allocation_status", () => {
   it("return the current typed state, matching visible constraint edits (AC-2)", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     const context = (await tools.get("get_trip_context")!.execute({})) as {
@@ -131,7 +132,7 @@ describe("get_trip_context and get_allocation_status", () => {
 describe("propose_allocation (AC-4, AC-5)", () => {
   it("accepts a valid allocation, returns a structured result, and moves to review", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     const result = (await tools.get("propose_allocation")!.execute({
@@ -150,7 +151,7 @@ describe("propose_allocation (AC-4, AC-5)", () => {
 
   it("returns structured violations for an invalid allocation without approving it", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     const result = (await tools.get("propose_allocation")!.execute({
@@ -170,7 +171,7 @@ describe("propose_allocation (AC-4, AC-5)", () => {
 
   it("rejects an unknown item ID without corrupting existing state", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await expect(
@@ -188,7 +189,7 @@ describe("propose_allocation (AC-4, AC-5)", () => {
 
   it("traces a call that fails input-schema validation, not just store-level failures", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await expect(
@@ -205,7 +206,7 @@ describe("propose_allocation (AC-4, AC-5)", () => {
 describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () => {
   it("replaces the complete allocation, keeps lock unavailable until human approval, then locks", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await tools.get("propose_allocation")!.execute({
@@ -243,6 +244,11 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
         "revise_allocation"
       ])
     );
+    // The reactive tool-permission change is surfaced visibly, not just
+    // provable by inspecting the tools map in a test.
+    await waitFor(() =>
+      expect(screen.getByText("🔓 lock_allocation is now available")).toBeInTheDocument()
+    );
 
     await tools.get("lock_allocation")!.execute({});
     await waitFor(() =>
@@ -251,11 +257,18 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
     await waitFor(() =>
       expect([...tools.keys()].sort()).toEqual(["get_allocation_status", "get_trip_context"])
     );
+    await waitFor(() =>
+      expect(screen.getByText("🔒 lock_allocation is no longer available")).toBeInTheDocument()
+    );
+
+    // The locked-trip payoff summary renders with the final grouped plan.
+    expect(screen.getByText("Everyone agreed. It's official.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /copy trip summary/i })).toBeInTheDocument();
   });
 
   it("clears approval when the human rejects an approved proposal, allowing a fresh proposal", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await tools.get("propose_allocation")!.execute({
@@ -285,7 +298,7 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
 
   it("blocks a stale lock_allocation reference held from before a rejection (AC-8 edge case)", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await tools.get("propose_allocation")!.execute({
@@ -316,7 +329,7 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
 
   it("clears approval and unregisters lock_allocation when a constraint changes after approval", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await tools.get("propose_allocation")!.execute({
@@ -347,7 +360,7 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
 describe("tool trace and inspector", () => {
   it("records every tool call in the visible trace", async () => {
     const tools = installModelContext();
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     await waitFor(() => expect(tools.size).toBe(3));
 
     await tools.get("get_trip_context")!.execute({});

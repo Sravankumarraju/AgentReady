@@ -1,10 +1,11 @@
+import { Toasty } from "@cloudflare/kumo";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import SplitTripWorkspace from "./SplitTripWorkspace";
 
 describe("SplitTripWorkspace", () => {
   it("shows the three demo travelers and the pooled budget", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     expect(screen.getByText("Maya")).toBeInTheDocument();
     expect(screen.getByText("Alex")).toBeInTheDocument();
     expect(screen.getByText("Sam")).toBeInTheDocument();
@@ -13,7 +14,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("explains how to enable WebMCP when the API is unavailable", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     expect(
       screen.getByText("Enable WebMCP testing to let an agent plan this trip")
     ).toBeInTheDocument();
@@ -23,7 +24,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("shows the catalog grouped by category with prices and tags", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     expect(screen.getByRole("button", { name: "Lodging" })).toBeInTheDocument();
     expect(screen.getAllByText("Riverside Cabin").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$450").length).toBeGreaterThan(0);
@@ -31,13 +32,13 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("shows no proposal yet before an agent proposes one", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     expect(screen.getByText("No proposal yet")).toBeInTheDocument();
     expect(screen.queryByText("Approve")).not.toBeInTheDocument();
   });
 
   it("updates the spendable amount when the buffer changes", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
     expect(
       screen.getByText("$1600 available to spend after the $100 protected buffer.")
     ).toBeInTheDocument();
@@ -52,7 +53,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("clamps a negative buffer entry to zero instead of inflating the spendable amount", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
 
     fireEvent.change(screen.getByLabelText("Protected buffer ($)"), {
       target: { value: "-500" }
@@ -64,7 +65,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("loads a scenario preset and updates the authoritative constraints", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
 
     fireEvent.click(screen.getByRole("button", { name: "Budget first" }));
 
@@ -76,7 +77,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("filters the candidate catalog and renders an actionable empty state", () => {
-    render(<SplitTripWorkspace />);
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
 
     fireEvent.change(screen.getByLabelText("Search candidates"), {
       target: { value: "no-such-trip-item" }
@@ -87,7 +88,7 @@ describe("SplitTripWorkspace", () => {
   });
 
   it("keeps technical challenge evidence secondary to the planning canvas", () => {
-    const { container } = render(<SplitTripWorkspace />);
+    const { container } = render(<Toasty><SplitTripWorkspace /></Toasty>);
 
     expect(screen.getByText("One weekend. Three travelers. Zero group-chat chaos.")).toBeInTheDocument();
     expect(screen.getByText("WebMCP tools, trace, and evaluation")).toBeInTheDocument();

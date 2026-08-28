@@ -157,3 +157,43 @@ Approved by the project owner on 2026-08-27. Implementation may proceed.
 - Re-verified mobile responsiveness (375px) with the full Day 1-4 feature set, including the Evaluation panel's expandable table: no page-level horizontal overflow, the table scrolls within its own container.
 - `pnpm run test` (48/48), `pnpm exec tsc --noEmit`, and `pnpm run build` all pass.
 - **What remains genuinely open, not coverable from this environment**: AC-12's real-browser/real-agent golden path (no WebMCP-capable Chrome or ChatGPT in-app browser available here — same disclosed limitation as every prior day), and Day 6's narrated demo video (requires actually recording and narrating, which this session cannot do). Everything else in the test plan is checked off with dated evidence.
+
+### Judge-facing differentiation pass (2026-08-28)
+
+Assessed against the four public judging criteria (WebMCP Leverage, Execution, Potential Impact,
+Creativity & Ambition) at hackathon scale — the concept itself (group budget splitting) is common,
+so the mechanism has to do the differentiating. Three targeted additions, not a redesign:
+
+- **Live tool-permission toasts** (`src/useToolRegistrationToasts.ts`): the single most important
+  thing about this submission's WebMCP usage — that `lock_allocation` doesn't exist as a callable
+  tool until a human clicks Approve, and that this is enforced by the browser's own live tool
+  registry rather than a server-side check — was previously provable only by reading the tool
+  inspector or a test file. It now surfaces as a visible toast ("🔓 lock_allocation is now
+  available" / "🔒 ... is no longer available") the instant `document.modelContext`'s registered set
+  actually changes. Filtered to the three status-gated tools only (`propose_allocation`,
+  `revise_allocation`, `lock_allocation`) — `get_trip_context`/`get_allocation_status` get torn down
+  and rebuilt as an implementation detail on every transition, so toasting their churn would be
+  noisy and misleading rather than informative.
+- **Locked-trip summary** (`src/components/LockedTripSummary.tsx`): the demo's climax previously
+  ended in a small sidebar note ("This allocation is final"). It now gets a full-width payoff card —
+  the final plan grouped by category, total spent / buffer preserved / preference coverage as
+  headline numbers, the agent's rationale as a pull-quote, and a "Copy trip summary" button (reusing
+  the same clipboard pattern `DemoCommandCenter`'s prompt-copy button already established) — giving
+  judges a concrete finished artifact rather than a status message, and giving the demo video an
+  actual "then this happens" ending.
+- **Sharper on-page differentiation copy**: added one explanatory paragraph above the evidence
+  disclosure stating explicitly what a fast-skimming judge might otherwise miss — that this isn't a
+  permission check the agent could route around, since the tool itself isn't there.
+- Both new components required wrapping the app in Kumo's `<Toasty>` provider (`src/App.tsx`); all
+  test files rendering `<SplitTripWorkspace />` directly needed the same wrapper, since
+  `useKumoToastManager()` throws outside a `Toast.Provider` ancestor — caught immediately by the full
+  test suite failing (23/52), not silently.
+- `pnpm run test` (52/52, including new assertions that the toast text and locked-summary content
+  actually render — not just that the underlying tools map changes), `pnpm exec tsc --noEmit`, and
+  `pnpm run build` all pass. Verified live in-browser with zero console errors.
+- **Considered and deliberately not built this round** (documented so they're not silently
+  forgotten, not because they're bad ideas): a visual day-by-day itinerary timeline for the locked
+  plan (grouping is already there via category; a true calendar layout is a bigger UI investment for
+  incremental payoff), and real multi-user collaboration (explicitly cut from MVP scope in
+  `docs/splittrip-webmcp-plan.md` from Day 0 — reversing that now this close to the deadline would be
+  scope creep against an explicit prior decision, not a judge-facing improvement).
