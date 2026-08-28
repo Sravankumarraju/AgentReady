@@ -137,4 +137,33 @@ describe("usePlanStore", () => {
     expect(result.current.state.proposal?.itemIds).toEqual(VALID_ITEM_IDS);
     expect(result.current.state.validation?.valid).toBe(true);
   });
+
+  it("resets a locked plan into a clean preset-ready setup state", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+      result.current.actions.approveProposal();
+      result.current.actions.lockAllocation();
+      result.current.actions.resetPlan({
+        buffer: 400,
+        mustHaveItemIds: ["lodge-hostel"],
+        vetoedItemIds: [],
+        vetoedTags: ["luxury"],
+        preferredItemIds: ["food-picnic"]
+      });
+    });
+
+    expect(result.current.state.status).toBe("setup");
+    expect(result.current.state.proposal).toBeNull();
+    expect(result.current.state.validation).toBeNull();
+    expect(result.current.state.trace).toEqual([]);
+    expect(result.current.state.proposalCount).toBe(0);
+    expect(result.current.state.constraints).toEqual({
+      buffer: 400,
+      mustHaveItemIds: ["lodge-hostel"],
+      vetoedItemIds: [],
+      vetoedTags: ["luxury"],
+      preferredItemIds: ["food-picnic"]
+    });
+  });
 });

@@ -24,7 +24,7 @@ Observed in repository on 2026-08-27.
 
 ## Deploy mechanism (concrete)
 
-The target is a Cloudflare Workers deployment from the React WebMCP starter. No deploy configuration or deploy-triggering branch exists yet. Deployment must be proven on the public URL before feature completion.
+The target is the `splittrip` Cloudflare Worker. Run `pnpm run deploy`, which performs a production Vite build and then `wrangler deploy` from the current working tree. The public URL is `https://splittrip.splittrip.workers.dev`. This is a direct production deployment with no staging tier; verify the public root and WebMCP tool discovery immediately afterward.
 
 ## Page/module convention
 

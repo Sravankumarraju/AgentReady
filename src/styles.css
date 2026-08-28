@@ -3,6 +3,30 @@
 /* Tailwind ignores node_modules by default, so source Kumo for class extraction. */
 @source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
 
+:root {
+  --splittrip-canvas: #f6f3ed;
+  --splittrip-card: rgba(255, 255, 255, 0.88);
+  --splittrip-card-strong: #ffffff;
+  --splittrip-ink: #20223d;
+  --splittrip-muted: #6f7187;
+  --splittrip-indigo: #5b5bd6;
+  --splittrip-indigo-deep: #34349a;
+  --splittrip-coral: #ff7657;
+  --splittrip-mint: #2bae88;
+  --splittrip-line: rgba(54, 50, 98, 0.1);
+  --splittrip-shadow: 0 22px 70px rgba(53, 45, 95, 0.11);
+}
+
+[data-mode="dark"] {
+  --splittrip-canvas: #11121f;
+  --splittrip-card: rgba(28, 29, 48, 0.9);
+  --splittrip-card-strong: #202138;
+  --splittrip-ink: #f7f5ff;
+  --splittrip-muted: #aaa9bc;
+  --splittrip-line: rgba(224, 219, 255, 0.11);
+  --splittrip-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+}
+
 html,
 body,
 #root {
@@ -10,4 +34,78 @@ body,
   min-width: 320px;
   min-height: 100%;
   margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(circle at 8% -10%, rgba(255, 118, 87, 0.15), transparent 30rem),
+    radial-gradient(circle at 92% 0%, rgba(91, 91, 214, 0.16), transparent 34rem),
+    var(--splittrip-canvas);
+  color: var(--splittrip-ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.splittrip-shell {
+  color: var(--splittrip-ink);
+}
+
+.splittrip-header {
+  border-color: var(--splittrip-line);
+  background: color-mix(in srgb, var(--splittrip-canvas) 82%, transparent);
+  backdrop-filter: blur(20px);
+}
+
+.splittrip-card {
+  border: 1px solid var(--splittrip-line);
+  background: var(--splittrip-card);
+  box-shadow: 0 12px 45px rgba(53, 45, 95, 0.065);
+  backdrop-filter: blur(18px);
+}
+
+.splittrip-card-strong {
+  border: 1px solid var(--splittrip-line);
+  background: var(--splittrip-card-strong);
+  box-shadow: var(--splittrip-shadow);
+}
+
+.splittrip-hero {
+  background:
+    radial-gradient(circle at 82% 15%, rgba(255, 255, 255, 0.2), transparent 17rem),
+    linear-gradient(125deg, #2e2f83 0%, #5858d6 55%, #7772e8 100%);
+  box-shadow: 0 30px 90px rgba(59, 55, 150, 0.28);
+}
+
+.splittrip-eyebrow {
+  color: color-mix(in srgb, var(--splittrip-indigo) 72%, var(--splittrip-ink));
+  letter-spacing: 0.14em;
+}
+
+.splittrip-chip {
+  border: 1px solid var(--splittrip-line);
+  background: color-mix(in srgb, var(--splittrip-card-strong) 85%, var(--splittrip-indigo) 4%);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.splittrip-chip:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--splittrip-indigo) 38%, transparent);
+}
+
+.splittrip-evidence > summary::-webkit-details-marker,
+.splittrip-constraint > summary::-webkit-details-marker {
+  display: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--splittrip-coral) 65%, transparent);
+  outline-offset: 3px;
+}
+
+.tool-trace-code pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

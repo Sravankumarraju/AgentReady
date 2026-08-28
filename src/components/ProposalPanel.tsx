@@ -40,26 +40,26 @@ export function ProposalPanel({
     .filter((item): item is Item => Boolean(item));
 
   return (
-    <Surface className="space-y-3 rounded-xl p-4 ring ring-kumo-line">
+    <Surface className="splittrip-card-strong space-y-4 rounded-3xl p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Text variant="heading" as="h2">
-          Proposal
+          Your proposed escape
         </Text>
         <Badge variant={STATUS_BADGE[status]}>{STATUS_LABEL[status]}</Badge>
       </div>
 
-      <div>
+      <div className="rounded-2xl bg-indigo-500/5 p-3">
         <Text size="xs" variant="secondary" bold>
           Agent rationale
         </Text>
-        <p className="mt-1 text-sm text-kumo-default">{proposal.rationale}</p>
+        <p className="mt-1 text-sm leading-6 text-kumo-default">{proposal.rationale}</p>
       </div>
 
       <ul className="space-y-1">
         {proposedItems.map((item) => (
           <li
             key={item.id}
-            className="flex items-baseline justify-between border-b border-kumo-line py-1 last:border-b-0"
+            className="flex items-baseline justify-between border-b border-[var(--splittrip-line)] py-2 last:border-b-0"
           >
             <Text size="sm">{item.name}</Text>
             <Text size="sm" variant="secondary">
@@ -75,7 +75,7 @@ export function ProposalPanel({
           <Text size="sm">This allocation is final and cannot change.</Text>
         </div>
       ) : (
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             variant="primary"

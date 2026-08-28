@@ -1,6 +1,7 @@
 import { Badge, Button, PoweredByCloudflare, Surface, Text } from "@cloudflare/kumo";
 import {
   AirplaneTiltIcon,
+  CaretDownIcon,
   InfoIcon,
   MoonIcon,
   SunIcon,
@@ -9,6 +10,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { AllocationSummary } from "../components/AllocationSummary";
 import { ConstraintsEditor } from "../components/ConstraintsEditor";
+import { DemoCommandCenter } from "../components/DemoCommandCenter";
 import { EvaluationPanel } from "../components/EvaluationPanel";
 import { ItemCatalog } from "../components/ItemCatalog";
 import { ProposalPanel } from "../components/ProposalPanel";
@@ -17,6 +19,7 @@ import { ToolTracePanel } from "../components/ToolTracePanel";
 import { TripContextPanel } from "../components/TripContextPanel";
 import { EVAL_SCENARIOS } from "../eval/scenarios";
 import { CATALOG_ORDERINGS } from "../eval/strategies";
+import { TRIP_PRESETS, type TripPreset } from "../fixtures";
 import { runAllTrials } from "../eval/runEvaluation";
 import { canApproveProposal, usePlanStore } from "../usePlanStore";
 import { useWebMCPTools, type WebMCPToolsState } from "../useWebMCPTools";
@@ -64,6 +67,7 @@ export default function SplitTripWorkspace() {
   const { state, getState, actions } = usePlanStore();
   const webMCP = useWebMCPTools(state.status, getState, actions);
   const [error, setError] = useState<string | null>(null);
+  const [activePresetId, setActivePresetId] = useState(TRIP_PRESETS[0].id);
 
   const pooledBudget = state.travelers.reduce((sum, t) => sum + t.contribution, 0);
 
@@ -86,14 +90,30 @@ export default function SplitTripWorkspace() {
     }
   }
 
+  function selectPreset(preset: TripPreset) {
+    guarded(() => actions.resetPlan(preset.constraints));
+    setActivePresetId(preset.id);
+  }
+
+  function resetPlan() {
+    const activePreset =
+      TRIP_PRESETS.find((preset) => preset.id === activePresetId) ?? TRIP_PRESETS[0];
+    guarded(() => actions.resetPlan(activePreset.constraints));
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-kumo-elevated">
-      <header className="border-b border-kumo-line bg-kumo-base px-5 py-4">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <AirplaneTiltIcon size={22} weight="bold" className="text-kumo-accent" />
-            <h1 className="text-lg font-semibold text-kumo-default">SplitTrip</h1>
-            <Badge variant="secondary">{state.status}</Badge>
+    <div className="splittrip-shell flex min-h-screen flex-col">
+      <header className="splittrip-header sticky top-0 z-40 border-b px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#5b5bd6,#ff7657)] text-white shadow-lg shadow-indigo-500/20">
+              <AirplaneTiltIcon size={20} weight="fill" />
+            </span>
+            <div>
+              <h1 className="whitespace-nowrap text-base font-semibold tracking-[-0.02em] text-kumo-default">SplitTrip</h1>
+              <p className="hidden text-[10px] font-medium tracking-wide text-kumo-subtle sm:block">PLAN FAIR. TRAVEL HAPPY.</p>
+            </div>
+            <span className="hidden sm:inline-flex"><Badge variant="secondary">{state.status}</Badge></span>
           </div>
           <output
             className="ml-auto flex items-center gap-2"
@@ -101,14 +121,14 @@ export default function SplitTripWorkspace() {
             aria-live="polite"
           >
             <span className={`size-2 rounded-full ${webMCPStatus.dot}`} />
-            <span className="text-xs text-kumo-subtle">{webMCPStatus.label}</span>
+            <span className="hidden text-xs text-kumo-subtle sm:inline">{webMCPStatus.label}</span>
           </output>
           <ModeToggle />
         </div>
       </header>
 
-      <main className="flex-1 px-5 py-6">
-        <div className="mx-auto max-w-4xl space-y-5">
+      <main className="flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        <div className="mx-auto max-w-7xl space-y-7">
           {/* Shown only for genuinely stable states (never supported, or a
               registration failure) — never for the brief in-between while
               re-registering on a status change, which the header pill above
@@ -165,48 +185,83 @@ export default function SplitTripWorkspace() {
             </Surface>
           )}
 
-          <TripContextPanel travelers={state.travelers} pooledBudget={pooledBudget} />
-
-          <ConstraintsEditor
-            items={state.items}
-            constraints={state.constraints}
-            disabled={state.status === "locked"}
-            onChange={(patch) => guarded(() => actions.updateConstraints(patch))}
-          />
-
-          <AllocationSummary
+          <DemoCommandCenter
+            presets={TRIP_PRESETS}
+            activePresetId={activePresetId}
+            status={state.status}
+            webMCPReady={webMCP.registered}
             pooledBudget={pooledBudget}
-            buffer={state.constraints.buffer}
-            validation={state.validation}
-            status={state.status}
-            proposalCount={state.proposalCount}
+            travelerCount={state.travelers.length}
+            onSelectPreset={selectPreset}
+            onReset={resetPlan}
           />
 
-          <ProposalPanel
-            proposal={state.proposal}
-            items={state.items}
-            status={state.status}
-            canApprove={canApproveProposal(state)}
-            onApprove={() => guarded(actions.approveProposal)}
-            onReject={() => guarded(actions.rejectProposal)}
-          />
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
+            <div className="min-w-0 space-y-6">
+              <ConstraintsEditor
+                items={state.items}
+                constraints={state.constraints}
+                disabled={state.status === "locked"}
+                onChange={(patch) => guarded(() => actions.updateConstraints(patch))}
+              />
 
-          <ItemCatalog items={state.items} />
+              <ItemCatalog items={state.items} constraints={state.constraints} />
+            </div>
 
-          <ToolInspector
-            webMCPSupported={webMCP.supported}
-            status={state.status}
-            registeredTools={state.registeredTools}
-          />
+            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24">
+              <TripContextPanel travelers={state.travelers} pooledBudget={pooledBudget} />
 
-          <ToolTracePanel trace={state.trace} />
+              <ProposalPanel
+                proposal={state.proposal}
+                items={state.items}
+                status={state.status}
+                canApprove={canApproveProposal(state)}
+                onApprove={() => guarded(actions.approveProposal)}
+                onReject={() => guarded(actions.rejectProposal)}
+              />
 
-          <EvaluationPanel outcomes={evalOutcomes} methodologyNote={evalMethodologyNote} />
+              <AllocationSummary
+                pooledBudget={pooledBudget}
+                buffer={state.constraints.buffer}
+                validation={state.validation}
+                status={state.status}
+                proposalCount={state.proposalCount}
+              />
+            </aside>
+          </div>
+
+          <details className="splittrip-evidence splittrip-card overflow-hidden rounded-3xl">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-7">
+              <div>
+                <div className="splittrip-eyebrow text-[10px] font-bold">CHALLENGE EVIDENCE</div>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight text-kumo-default">
+                  WebMCP tools, trace, and evaluation
+                </h2>
+                <p className="mt-1 text-xs text-kumo-subtle">
+                  Technical proof stays one click away without interrupting the planning journey.
+                </p>
+              </div>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-kumo-elevated text-kumo-subtle">
+                <CaretDownIcon size={17} weight="bold" />
+              </span>
+            </summary>
+            <div className="grid gap-5 border-t border-[var(--splittrip-line)] p-5 sm:p-7 lg:grid-cols-2">
+              <ToolInspector
+                webMCPSupported={webMCP.supported}
+                status={state.status}
+                registeredTools={state.registeredTools}
+              />
+              <ToolTracePanel trace={state.trace} />
+              <div className="lg:col-span-2">
+                <EvaluationPanel outcomes={evalOutcomes} methodologyNote={evalMethodologyNote} />
+              </div>
+            </div>
+          </details>
         </div>
       </main>
 
-      <footer className="border-t border-kumo-line bg-kumo-base py-3">
-        <div className="flex justify-center">
+      <footer className="border-t border-[var(--splittrip-line)] py-5">
+        <div className="flex justify-center opacity-70">
           <PoweredByCloudflare href="https://developers.cloudflare.com/workers/" />
         </div>
       </footer>

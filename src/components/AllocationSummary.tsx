@@ -18,10 +18,11 @@ export function AllocationSummary({
   const spendable = pooledBudget - buffer;
 
   return (
-    <Surface className="space-y-4 rounded-xl p-4 ring ring-kumo-line">
-      <Text variant="heading" as="h2">
-        Budget and fairness
-      </Text>
+    <Surface className="splittrip-card space-y-4 rounded-3xl p-5">
+      <div>
+        <div className="splittrip-eyebrow text-[10px] font-bold">PLAN HEALTH</div>
+        <Text variant="heading" as="h2">Budget and fairness</Text>
+      </div>
 
       <Meter
         label="Spent of pooled budget"

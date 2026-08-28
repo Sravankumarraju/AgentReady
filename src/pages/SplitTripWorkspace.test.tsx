@@ -8,8 +8,8 @@ describe("SplitTripWorkspace", () => {
     expect(screen.getByText("Maya")).toBeInTheDocument();
     expect(screen.getByText("Alex")).toBeInTheDocument();
     expect(screen.getByText("Sam")).toBeInTheDocument();
-    expect(screen.getByText("Pooled budget:")).toBeInTheDocument();
-    expect(screen.getByText("$1700")).toBeInTheDocument();
+    expect(screen.getAllByText(/pooled budget/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$1,700").length).toBeGreaterThan(0);
   });
 
   it("explains how to enable WebMCP when the API is unavailable", () => {
@@ -24,9 +24,9 @@ describe("SplitTripWorkspace", () => {
 
   it("shows the catalog grouped by category with prices and tags", () => {
     render(<SplitTripWorkspace />);
-    expect(screen.getByText("Lodging")).toBeInTheDocument();
-    expect(screen.getByText("Riverside Cabin")).toBeInTheDocument();
-    expect(screen.getByText("$450")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lodging" })).toBeInTheDocument();
+    expect(screen.getAllByText("Riverside Cabin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$450").length).toBeGreaterThan(0);
     expect(screen.getAllByText("intense").length).toBeGreaterThan(0);
   });
 
@@ -61,5 +61,36 @@ describe("SplitTripWorkspace", () => {
     expect(
       screen.getByText("$1700 available to spend after the $0 protected buffer.")
     ).toBeInTheDocument();
+  });
+
+  it("loads a scenario preset and updates the authoritative constraints", () => {
+    render(<SplitTripWorkspace />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Budget first" }));
+
+    expect(screen.getByLabelText("Protected buffer ($)")).toHaveValue(400);
+    expect(
+      screen.getAllByRole("checkbox", { name: "Downtown Hostel Dorm ($150)" })[0]
+    ).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/lowest-cost fair trip/i)).toBeInTheDocument();
+  });
+
+  it("filters the candidate catalog and renders an actionable empty state", () => {
+    render(<SplitTripWorkspace />);
+
+    fireEvent.change(screen.getByLabelText("Search candidates"), {
+      target: { value: "no-such-trip-item" }
+    });
+
+    expect(screen.getByText("No matching candidates")).toBeInTheDocument();
+    expect(screen.getByText("Try a different name, tag, or category.")).toBeInTheDocument();
+  });
+
+  it("keeps technical challenge evidence secondary to the planning canvas", () => {
+    const { container } = render(<SplitTripWorkspace />);
+
+    expect(screen.getByText("One weekend. Three travelers. Zero group-chat chaos.")).toBeInTheDocument();
+    expect(screen.getByText("WebMCP tools, trace, and evaluation")).toBeInTheDocument();
+    expect(container.querySelector(".splittrip-evidence")).not.toHaveAttribute("open");
   });
 });

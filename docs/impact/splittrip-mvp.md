@@ -25,11 +25,13 @@ Net-new public SplitTrip planning workspace with state-aware WebMCP tools and a 
 | `src/validation.ts` | LIVE (Day 4 update) | Exported a new `isItemVetoed(item, constraints)` helper, extracted from `validateAllocation`'s inline veto check, so the evaluation harness scores against the exact same veto logic rather than a re-implementation. |
 | `src/eval/scenarios.ts`, `strategies.ts`, `runEvaluation.ts` | LIVE (Day 4, new) | The evaluation harness: 5 constraint scenarios × 3 catalog orderings, scored via `validateAllocation()`, comparing a scripted constraint-blind "baseline" strategy against a scripted constraint-aware "refined" strategy. Explicitly scripted, not real agent runs — see `docs/specs/splittrip-mvp.md`'s Day 4 notes. |
 | `src/components/EvaluationPanel.tsx` | LIVE (Day 4, new) | Pure presentational component (`outcomes`, `methodologyNote` props) satisfying AC-11; `src/pages/SplitTripWorkspace.tsx` is the sole call site of `runAllTrials()`, chosen so Day 5 can swap in real recorded data without touching this file. |
+| `src/components/DemoCommandCenter.tsx` | LIVE (2026-08-28 UI enhancement, new) | Submission-focused hero, four-step plan progress, three demo presets, copyable agent prompt, WebMCP-ready status, and explicit start-over control. |
+| `src/fixtures.ts`, `src/usePlanStore.ts`, `src/components/ConstraintsEditor.tsx`, `ItemCatalog.tsx`, `TripContextPanel.tsx`, `ToolTracePanel.tsx`, `src/styles.css`, `src/pages/SplitTripWorkspace.tsx` | LIVE (2026-08-28 UI enhancement) | Adds preset-backed constraints and reset semantics, collapsible constraint groups, candidate search/category filters and constraint badges, contribution shares, responsive command-center composition, and wrapped/collapsible trace output. All continue to use the existing authoritative store and validator. |
 
 ## Nav wiring needed
 
-- [ ] New nav entry required? No. The root route is the product workspace.
-- [ ] Access-control key required/reused? No. The MVP is public and has no authentication.
+- [x] New nav entry required? No. The root route is the product workspace.
+- [x] Access-control key required/reused? No. The MVP is public and has no authentication.
 
 ## Shared state / handoff blast radius
 

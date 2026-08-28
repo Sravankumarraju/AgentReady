@@ -118,3 +118,50 @@ export const DEFAULT_CONSTRAINTS: TripConstraints = {
   vetoedTags: ["intense"],
   preferredItemIds: ["act-spa", "food-tasting", "trans-bikes"]
 };
+
+export type TripPreset = {
+  id: string;
+  name: string;
+  description: string;
+  prompt: string;
+  constraints: TripConstraints;
+};
+
+export const TRIP_PRESETS: TripPreset[] = [
+  {
+    id: "balanced",
+    name: "Balanced weekend",
+    description: "Comfort, one special meal, gentle activities, and room to spare.",
+    prompt:
+      "Plan a fair weekend for Maya, Alex, and Sam. Keep the Riverside Cabin, avoid intense activities, include at least half of our preferences, and preserve the protected buffer.",
+    constraints: { ...DEFAULT_CONSTRAINTS }
+  },
+  {
+    id: "relaxed",
+    name: "Relaxed escape",
+    description: "Wellness and culture with a larger safety margin.",
+    prompt:
+      "Plan a relaxed group trip that keeps the Riverside Cabin, includes the spa and museum if possible, avoids intense activities, and leaves the full protected buffer untouched.",
+    constraints: {
+      buffer: 250,
+      mustHaveItemIds: ["lodge-cabin"],
+      vetoedItemIds: [],
+      vetoedTags: ["intense"],
+      preferredItemIds: ["act-spa", "act-museum", "food-tasting"]
+    }
+  },
+  {
+    id: "budget",
+    name: "Budget first",
+    description: "A low-cost base with essentials and maximum headroom.",
+    prompt:
+      "Build the lowest-cost fair trip using the Downtown Hostel, include practical food and airport transport, avoid luxury items, and keep at least $400 unspent.",
+    constraints: {
+      buffer: 400,
+      mustHaveItemIds: ["lodge-hostel"],
+      vetoedItemIds: [],
+      vetoedTags: ["luxury"],
+      preferredItemIds: ["food-picnic", "food-groceries", "trans-shuttle"]
+    }
+  }
+];

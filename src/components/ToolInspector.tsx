@@ -13,7 +13,7 @@ export function ToolInspector({
   registeredTools: string[];
 }) {
   return (
-    <Surface className="rounded-xl p-4 ring ring-kumo-line">
+    <Surface className="rounded-2xl p-4 ring ring-kumo-line">
       <div className="flex items-center gap-2">
         <WrenchIcon size={18} weight="bold" className="text-kumo-accent" />
         <Text variant="heading" as="h2">

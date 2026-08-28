@@ -139,6 +139,17 @@ Approved by the project owner on 2026-08-27. Implementation may proceed.
 
 ### Closing the remaining coverable test-plan gaps (2026-08-28)
 
+> Update after the original closing note: the 2026-08-28 enhancement pass gained access to a real WebMCP-capable in-app browser and closed AC-12's primary deployed-origin golden-path gap. Full evidence is recorded in `docs/verify/splittrip-mvp-2026-08-28-ui-enhancements.md`.
+
+#### Submission UI and functionality enhancement pass
+
+- Reframed the long form as a demo command center with a concise value proposition, four-step progress, three trip presets, a copyable agent prompt, and an explicit start-over action.
+- Added preset-backed authoritative constraints, reset-after-lock semantics, candidate text/category filtering, relationship badges, contribution shares, a sticky review column, and collapsible constraint/trace sections.
+- Fixed measured desktop overflow from long structured tool results with bounded, wrapping trace output.
+- Verified the deployed HTTPS golden path with real WebMCP: propose, human Approve, state-aware `lock_allocation` registration, and successful lock.
+- Rechecked desktop and 375px mobile behavior with page width equal to viewport width.
+- TypeScript, the production build, and all 51 tests pass. The build has a non-blocking 505.25 kB minified client-chunk warning; code splitting remains a post-challenge optimization.
+
 - AC-8's "stale lock after rejection" edge case: added a test capturing a `lock_allocation` reference before a rejection and calling it afterward — the store's own status/validity guard (not just tool unregistration) rejects it, leaving status at `setup`.
 - AC-9's "in-flight execution during a state change" edge case: added a test calling `propose_allocation` (which itself triggers the setup→review transition that invalidates its own registration) and confirming the call still resolves successfully — aborting a registration never touches an already-dispatched `execute()`. React flushes the actual abort/re-register effect on its own schedule (not synchronously within the awaited call), confirmed via a follow-up `waitFor`.
 - "Empty/error presentation" and "Reload" test-plan items: verified directly. The catalog has no search/filter so "no matching items" doesn't arise; every actual empty/invalid state in the app (no proposal, revision required, no tool calls, per-violation banners, per-tool inspector badges) already carries explicit, actionable text. Reload was tested in-browser: changing the buffer to 777 then reloading resets it to the default 100, with no "saved"/"synced" language anywhere.

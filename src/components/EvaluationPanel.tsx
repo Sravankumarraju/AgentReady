@@ -21,7 +21,7 @@ export function EvaluationPanel({
   const byScenario = useMemo(() => summarizeByScenario(outcomes), [outcomes]);
 
   return (
-    <Surface className="space-y-4 rounded-xl p-4 ring ring-kumo-line">
+    <Surface className="space-y-4 rounded-2xl p-4 ring ring-kumo-line">
       <div className="flex items-center gap-2">
         <ChartBarIcon size={18} weight="bold" className="text-kumo-accent" />
         <Text variant="heading" as="h2">

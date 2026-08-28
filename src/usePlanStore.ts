@@ -34,6 +34,7 @@ export function canApproveProposal(
 
 export type PlanActions = {
   updateConstraints: (patch: Partial<TripConstraints>) => void;
+  resetPlan: (constraints?: TripConstraints) => void;
   proposeAllocation: (itemIds: string[], rationale: string) => ValidationResult;
   reviseAllocation: (itemIds: string[], rationale: string) => ValidationResult;
   approveProposal: () => void;
@@ -106,6 +107,23 @@ export function usePlanStore(): {
         // Changing a constraint clears any prior approval; a proposal still
         // awaiting review stays in review.
         status: hadProposal ? "review" : "setup"
+      });
+    },
+    [commit]
+  );
+
+  const resetPlan = useCallback(
+    (constraints: TripConstraints = DEFAULT_CONSTRAINTS) => {
+      const next = initialState();
+      commit({
+        ...next,
+        constraints: {
+          ...constraints,
+          mustHaveItemIds: [...constraints.mustHaveItemIds],
+          vetoedItemIds: [...constraints.vetoedItemIds],
+          vetoedTags: [...constraints.vetoedTags],
+          preferredItemIds: [...constraints.preferredItemIds]
+        }
       });
     },
     [commit]
@@ -188,6 +206,7 @@ export function usePlanStore(): {
   const actions = useMemo<PlanActions>(
     () => ({
       updateConstraints,
+      resetPlan,
       proposeAllocation,
       reviseAllocation,
       approveProposal,
@@ -198,6 +217,7 @@ export function usePlanStore(): {
     }),
     [
       updateConstraints,
+      resetPlan,
       proposeAllocation,
       reviseAllocation,
       approveProposal,
