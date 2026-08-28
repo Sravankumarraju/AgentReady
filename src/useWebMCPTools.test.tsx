@@ -251,6 +251,37 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
     ).toBeInTheDocument();
   });
 
+  it("blocks a stale lock_allocation reference held from before a rejection (AC-8 edge case)", async () => {
+    const tools = installModelContext();
+    render(<SplitTripWorkspace />);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    await tools.get("propose_allocation")!.execute({
+      itemIds: VALID_ITEM_IDS,
+      rationale: "Valid plan."
+    });
+    await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
+
+    // Capture the tool object reference *before* rejecting — this is what an
+    // agent that cached a prior tool listing would still be holding.
+    const staleLockTool = tools.get("lock_allocation")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(tools.has("lock_allocation")).toBe(false));
+
+    // Calling the stale reference directly (bypassing the fact that it's no
+    // longer registered) must still fail — the store's own guard, not just
+    // unregistration, is what makes locking safe.
+    await expect(staleLockTool.execute({})).rejects.toThrow(/currently valid approved/);
+
+    const status = (await tools.get("get_allocation_status")!.execute({})) as {
+      status: string;
+    };
+    expect(status.status).toBe("setup");
+  });
+
   it("clears approval and unregisters lock_allocation when a constraint changes after approval", async () => {
     const tools = installModelContext();
     render(<SplitTripWorkspace />);
