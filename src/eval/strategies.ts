@@ -1,4 +1,4 @@
-import { isItemVetoed } from "../validation";
+import { getItineraryViolations, isItemVetoed } from "../validation";
 import type { Item, Traveler, TripConstraints } from "../types";
 
 export type CatalogOrdering = "catalog-order" | "reverse-order" | "price-descending";
@@ -19,6 +19,16 @@ export type StrategyResult = {
   itemIds: string[];
   rationale: string;
 };
+
+function canAddWithoutScheduleBreak(
+  picked: Item[],
+  candidate: Item,
+  travelers: Traveler[]
+): boolean {
+  return !getItineraryViolations(travelers, [...picked, candidate]).some(
+    (violation) => violation.code !== "transport_incompatible"
+  );
+}
 
 // A naive "baseline" agent: greedily fills the pooled budget in whatever
 // order the catalog is handed to it, entirely ignoring the buffer,
@@ -72,7 +82,7 @@ export function refinedStrategy(
     const lodging = [...preferred, ...others].find(
       (item) => item.category === "lodging" && total + item.price <= spendable
     );
-    if (lodging) {
+    if (lodging && canAddWithoutScheduleBreak(picked, lodging, travelers)) {
       picked.push(lodging);
       pickedIds.add(lodging.id);
       total += lodging.price;
@@ -90,10 +100,35 @@ export function refinedStrategy(
             !picked.some((pickedItem) => pickedItem.category === "lodging"))
       )
       .sort((a, b) => a.price - b.price)[0];
-    if (representative && total + representative.price <= spendable) {
+    if (
+      representative &&
+      total + representative.price <= spendable &&
+      canAddWithoutScheduleBreak(picked, representative, travelers)
+    ) {
       picked.push(representative);
       pickedIds.add(representative.id);
       total += representative.price;
+    }
+  }
+
+  const requiredTransportTags = new Set(
+    picked.flatMap((item) => item.itinerary?.requiredTransportTags ?? [])
+  );
+  for (const tag of requiredTransportTags) {
+    const alreadyProvided = picked.some((item) => item.providesTransportTags?.includes(tag));
+    if (alreadyProvided) continue;
+    const provider = candidates
+      .filter(
+        (item) =>
+          !pickedIds.has(item.id) &&
+          item.providesTransportTags?.includes(tag) &&
+          total + item.price <= spendable
+      )
+      .sort((a, b) => a.price - b.price)[0];
+    if (provider) {
+      picked.push(provider);
+      pickedIds.add(provider.id);
+      total += provider.price;
     }
   }
 
@@ -102,7 +137,10 @@ export function refinedStrategy(
     if (item.category === "lodging" && picked.some((pickedItem) => pickedItem.category === "lodging")) {
       continue;
     }
-    if (total + item.price <= spendable) {
+    if (
+      total + item.price <= spendable &&
+      canAddWithoutScheduleBreak(picked, item, travelers)
+    ) {
       picked.push(item);
       pickedIds.add(item.id);
       total += item.price;
@@ -112,7 +150,7 @@ export function refinedStrategy(
   return {
     itemIds: picked.map((item) => item.id),
     rationale:
-      "Included every must-have, represented each traveler's preferences, excluded vetoed items and tags, and used the buffer-protected budget for shared preferences and compatible extras."
+      "Included every must-have, represented each traveler's preferences, excluded vetoed items and tags, and kept schedule, capacity, transport, location, and buffer rules feasible."
   };
 }
 
@@ -126,6 +164,26 @@ export function correctionStrategy(
   travelers: Traveler[],
   firstAttemptItemIds: string[]
 ): StrategyResult {
+  const rebuilt = refinedStrategy(
+    [...items].sort((a, b) => a.price - b.price),
+    constraints,
+    travelers
+  );
+  if (
+    getItineraryViolations(
+      travelers,
+      rebuilt.itemIds
+        .map((id) => items.find((item) => item.id === id))
+        .filter((item): item is Item => item !== undefined)
+    ).length === 0
+  ) {
+    return {
+      ...rebuilt,
+      rationale:
+        "Revised from scratch: kept one affordable lodging, represented every traveler, and removed budget, veto, schedule, capacity, transport, and location conflicts."
+    };
+  }
+
   const pooledBudget = travelers.reduce((sum, t) => sum + t.contribution, 0);
   const spendable = pooledBudget - constraints.buffer;
 

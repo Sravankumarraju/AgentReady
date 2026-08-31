@@ -36,8 +36,9 @@ export function EvaluationPanel({
         — no live agent ran these trials; the &quot;baseline&quot; is a scripted, constraint-blind
         strategy standing in for an under-specified tool schema, and &quot;refined&quot; is a
         scripted, constraint-aware strategy standing in for this app&apos;s actual tool schema and
-        descriptions. Real-agent runs (ChatGPT/Chrome) are a separate, not-yet-completed
-        verification step — see the project docs.
+        descriptions. Live-agent invocation was attempted in both Codex&apos;s in-app browser and a
+        connected Chrome session, but neither client exposed a callable WebMCP capability. No
+        live-agent result is claimed; the blocked attempt is recorded in the project evidence.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -55,12 +56,16 @@ export function EvaluationPanel({
               </Badge>
             </div>
             <Meter
-              label="Task success"
+              label="Final task success"
               value={summary.tasksSucceeded}
               max={summary.trialCount}
               customValue={`${summary.tasksSucceeded} / ${summary.trialCount}`}
             />
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-kumo-subtle">
+              <dt>First-pass success</dt>
+              <dd className="text-right tabular-nums text-kumo-default">
+                {summary.firstPassSucceeded} / {summary.trialCount}
+              </dd>
               <dt>Hard-constraint violations</dt>
               <dd className="text-right tabular-nums text-kumo-default">
                 {summary.hardConstraintViolations}
@@ -97,6 +102,7 @@ export function EvaluationPanel({
                 <Table.Head>Scenario</Table.Head>
                 <Table.Head>Trials</Table.Head>
                 <Table.Head>Success</Table.Head>
+                <Table.Head>First pass</Table.Head>
                 <Table.Head>Violations</Table.Head>
                 <Table.Head>Invalid calls</Table.Head>
                 <Table.Head>Interventions</Table.Head>
@@ -112,6 +118,7 @@ export function EvaluationPanel({
                   <Table.Cell>
                     {row.tasksSucceeded} / {row.trialCount}
                   </Table.Cell>
+                  <Table.Cell>{row.firstPassSucceeded} / {row.trialCount}</Table.Cell>
                   <Table.Cell>{row.hardConstraintViolations}</Table.Cell>
                   <Table.Cell>{row.invalidCalls}</Table.Cell>
                   <Table.Cell>{row.humanInterventions}</Table.Cell>

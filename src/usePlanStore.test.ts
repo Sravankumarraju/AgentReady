@@ -141,6 +141,21 @@ describe("usePlanStore", () => {
     ).toThrow(/no proposal to reject/);
   });
 
+  it("persists a locked plan and restores it on the next store mount", () => {
+    const first = renderHook(() => usePlanStore());
+    act(() => {
+      first.result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Durable plan.");
+      approveAllTravelers(first.result.current.actions);
+      first.result.current.actions.lockAllocation();
+    });
+    first.unmount();
+
+    const restored = renderHook(() => usePlanStore());
+    expect(restored.result.current.state.status).toBe("locked");
+    expect(restored.result.current.state.snapshotSource).toBe("local");
+    expect(restored.result.current.state.proposal?.itemIds).toEqual(VALID_ITEM_IDS);
+  });
+
   it("revises the complete allocation and returns to review", () => {
     const { result } = renderHook(() => usePlanStore());
     act(() => {
@@ -183,6 +198,7 @@ describe("usePlanStore", () => {
       result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
       approveAllTravelers(result.current.actions);
       result.current.actions.lockAllocation();
+      window.history.replaceState(null, "", "/#plan=stale-shared-payload");
       result.current.actions.resetPlan({
         buffer: 400,
         mustHaveItemIds: ["lodge-hostel"],
@@ -204,5 +220,7 @@ describe("usePlanStore", () => {
       vetoedTags: ["luxury"],
       preferredItemIds: ["food-picnic"]
     });
+    expect(localStorage.length).toBe(0);
+    expect(window.location.hash).toBe("");
   });
 });

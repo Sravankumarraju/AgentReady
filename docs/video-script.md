@@ -1,95 +1,75 @@
-# SplitTrip — demo video shot list
+# SplitTrip — final narrated demo script
 
-Target runtime: **2:00–2:30** (most hackathon platforms cap submission videos at 2–3 minutes; shorter
-gets watched all the way through, longer doesn't). Everything below is timed to the content already
-written in [submission.md](submission.md) — read from it directly where noted so the video and the
-text match.
+Target runtime: **2 minutes 40 seconds**. Record the deployed app at 1440×900 or higher. Use the
+simulated run unless a real WebMCP-capable agent client becomes available; if simulated, keep the
+on-screen `SIMULATED — NO LIVE AGENT` badge visible and use the exact disclosure below.
 
-Record screen + voice together in one take per section if you can; it's fine to cut between
-sections. Show your cursor deliberately — click things, don't just narrate over a static screen.
+## 0:00–0:15 — The real problem
 
----
+**Screen:** App hero, travelers, and pooled budget.
 
-## 0:00–0:15 — Hook (talking head or voiceover over the live app)
+**Say:** “Group trips fail before booking: different budgets, vetoes, schedules, and priorities get
+lost in chat. SplitTrip coordinates that decision. It is not an expense-settlement app.”
 
-Say the elevator pitch verbatim, it's already tuned to ~140 characters:
+## 0:15–0:35 — Human rules, agent-readable context
 
-> "An agent proposes a fair group-trip budget split through five reactive WebMCP tools — every
-> traveler gets represented, and unanimous human consent is the only way to finalize it."
+**Screen:** Scroll through the three travelers, constraints, catalog schedule/capacity metadata,
+and registered tools.
 
-Cut immediately to the live app (`https://splittrip.splittrip.workers.dev`) already loaded, showing
-the three travelers and the catalog. Don't linger — this is scene-setting, not the demo.
+**Say:** “The group sets the rules: budget buffer, must-haves, vetoes, and each traveler’s
+preferences. The agent reads the same state through WebMCP, including time, location, capacity, and
+transport requirements.”
 
-## 0:15–0:35 — The problem, fast
+## 0:35–1:00 — Produce a feasible proposal
 
-Show the constraints panel (buffer slider, must-haves, vetoes). One sentence:
+**Screen:** Click **Watch a simulated run**. Let the proposal and fairness breakdown appear.
 
-> "Three travelers, one pooled budget, one person setting the actual rules — a spending buffer,
-> must-haves, vetoes. Normally this is fifteen messages in a group chat. Here, an agent does the
-> arithmetic while the group keeps the decision that matters."
+**Say:** “This is the clearly labeled simulated fallback, using the same store actions as the
+WebMCP tools. The proposal is checked by deterministic code—not by model opinion—for budget,
+fairness, schedule conflicts, capacity, transport compatibility, and location feasibility.”
 
-## 0:35–1:20 — The loop, live (the core of the video)
+## 1:00–1:35 — The differentiator: consent-bound finalization
 
-This is the section judges actually came for. Do it with a **real WebMCP-capable agent** if you've
-completed that verification pass; fall back to **"Watch a simulated run"** only if you haven't —
-and if you use the fallback, say so on camera, don't let it pass as a live agent:
+**Screen:** Approve Maya and Alex. Hold on `2 / 3 approved` and the tool inspector. Then approve Sam
+and capture the toast plus newly listed `lock_allocation`.
 
-1. Click **"How SplitTrip works"** for 2 seconds max — just enough to flash the stage diagram, don't
-   read it out loud, the voiceover already covers it.
-2. Trigger the propose step (agent call or simulated run). While the proposal renders, narrate:
-   > "The agent just called `propose_allocation`. Every hard constraint gets checked live —
-   > budget, buffer, must-haves, vetoes, fairness — and it shows specific violations, not a
-   > generic error, if any of them fail."
-3. **Show a rejection.** If there's a violation, reject it and show the agent revise. If the first
-   proposal is already clean, this is the one place worth forcing a bad constraint (e.g. drop the
-   buffer to $0 or veto a must-have item) just to prove `revise_allocation` actually replaces the
-   whole plan and the human can send it back.
-4. **Approve it as a group.** Record Maya and Alex first and show that `lock_allocation` is still
-   absent at 2/3. Then record Sam. Say the load-bearing line clearly:
-   > "Watch the tool inspector — `lock_allocation` is still absent at two approvals. It only
-   > appears when the group reaches three out of three. Nothing the agent says can make that happen early."
-5. Point at (or zoom into) the `ToolInspector` panel and the toast that fires
-   ("🔓 `lock_allocation` is now available") at the exact moment the third approval is recorded.
-6. Let the agent call `lock_allocation`. Show the locked summary screen — total spent, buffer
-   preserved, three-of-three traveler representation, and the agent's rationale as a pull-quote.
+**Say:** “Now watch the tool registry. At two of three approvals, `lock_allocation` does not exist.
+After Sam gives the third approval, it appears. The agent can propose and revise, but unanimous
+human consent is what creates its ability to finalize. A prompt cannot call a tool that is absent.”
 
-## 1:20–1:45 — Why this is architecture, not a UI convention
+## 1:35–1:57 — Lock, persist, and share
 
-Talking head or voiceover over the `ToolInspector` / test file:
+**Screen:** Let the simulated agent lock. Show the final summary, **Copy review link**, and
+**Export JSON**.
 
-> "This isn't a permission check the agent could argue past — it's a tool that's structurally
-> absent from the browser's registry until a human acts. There's no server in between to route
-> around, and no prompt that can talk an agent into calling a tool that isn't there."
+**Say:** “The final plan is immutable, survives reload in this browser, and can be exported or
+shared as a read-only review snapshot. The app clearly labels that snapshot as unauthenticated demo
+data—not a booking or payment record.”
 
-Optional: flash the test file showing the stale-tool-reference-after-rejection test
-(`src/useWebMCPTools.test.tsx`) for one second as proof, not for the audience to read.
+## 1:57–2:23 — Measured evidence
 
-## 1:45–2:05 — Evidence
+**Screen:** Evaluation panel with both cards visible.
 
-Show the evaluation panel. Read the numbers straight, they don't need embellishment:
+**Say:** “The built-in scripted harness compares an under-specified baseline with the refined tool
+context across fifteen trials each, using the production validator. Baseline first-pass success is
+zero of fifteen, with eighty-one violations, fifteen corrections, and seventy-five interactions.
+Refined is fifteen of fifteen first-pass, with zero violations, zero corrections, and sixty
+interactions. These are scripted results, not a live-agent claim.”
 
-> "A built-in evaluation harness compares a constraint-blind agent against the shipped
-> constraint-aware one, scored by the app's own validator: 60% success and 52 violations,
-> versus 100% success and zero violations."
+## 2:23–2:40 — Close
 
-## 2:05–2:20 — Close
+**Screen:** Return to the final locked plan; keep the live URL visible.
 
-> "SplitTrip: an agent that can act on a plan, and a represented, unanimous group that alone can finalize
-> it. Built with React, WebMCP, and Cloudflare Workers — repo and live demo linked below."
+**Say:** “SplitTrip lets an agent do the coordination work while the represented group keeps the
+final decision. Built with React, Cloudflare Workers, and reactive WebMCP tools. Try the live demo
+and review the source below.”
 
-Show the URL on screen for the last 2 seconds so it's readable on a paused frame.
+## Recording and publishing checklist
 
----
-
-## Recording checklist
-
-- [ ] Screen resolution at least 1440×900 so the tool inspector and toast text are legible when
-      YouTube compresses it.
-- [ ] Mic audio check — a quiet room matters more than an expensive mic for this length.
-- [ ] Decide **before** recording whether Section 2 uses a real WebMCP agent or the simulated
-      fallback — if simulated, the on-camera line has to say so; don't let it read as live.
-- [ ] Clear the browser's toast history / reset the plan (Start over) right before recording so the
-      loop plays cleanly from `setup`.
-- [ ] After recording, update [submission.md](submission.md) line 11 with the real YouTube link,
-      and — once you've done a real-agent pass — the "Challenges" section's bracketed note about
-      not having tested a live WebMCP browser yet.
+- [ ] Reset the plan and clear old toasts immediately before recording.
+- [ ] Keep browser zoom at 100%; confirm all tool names are readable in the capture.
+- [ ] Record one dry run and confirm the finished edit is **under 3:00**.
+- [ ] Keep the simulated disclosure visible unless a genuine agent client made the calls.
+- [ ] Upload as a public or unlisted narrated YouTube video.
+- [ ] Replace the placeholder in `docs/submission.md` and add the same URL to Devpost.
+- [ ] Recheck the public live URL after the final deployment.

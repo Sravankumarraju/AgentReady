@@ -203,6 +203,63 @@ describe("validateAllocation", () => {
     expect(result.violations.map((v) => v.code)).toContain("unfair_preferences");
   });
 
+  it("flags overlapping scheduled items", () => {
+    const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "act-spa",
+      "act-zipline",
+      "trans-bikes"
+    ]);
+    expect(result.violations).toContainEqual(
+      expect.objectContaining({
+        code: "time_conflict",
+        itemIds: ["act-zipline", "act-spa"]
+      })
+    );
+  });
+
+  it("flags a selected item that cannot hold the whole group", () => {
+    const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "act-zipline",
+      "trans-bikes"
+    ]);
+    expect(result.violations).toContainEqual(
+      expect.objectContaining({
+        code: "insufficient_capacity",
+        itemIds: ["act-zipline"]
+      })
+    );
+  });
+
+  it("flags a scheduled item without its required transport capability", () => {
+    const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "act-hike"
+    ]);
+    expect(result.violations).toContainEqual(
+      expect.objectContaining({
+        code: "transport_incompatible",
+        itemIds: ["act-hike"]
+      })
+    );
+  });
+
+  it("flags consecutive items that do not leave enough cross-location travel time", () => {
+    const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "act-hike",
+      "act-spa",
+      "trans-bikes"
+    ]);
+    expect(result.violations).toContainEqual(
+      expect.objectContaining({
+        code: "location_infeasible",
+        itemIds: ["act-hike", "act-spa"]
+      })
+    );
+  });
+
   it("throws through resolveItems for an unknown item ID", () => {
     expect(() =>
       validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, ["ghost-item"])

@@ -32,6 +32,7 @@ describe("SplitTripWorkspace", () => {
     expect(screen.getAllByText("Riverside Cabin").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$450").length).toBeGreaterThan(0);
     expect(screen.getAllByText("intense").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Day 2 · 7:00 AM · 3h · trailhead · capacity 8/)).toBeInTheDocument();
   });
 
   it("shows no proposal yet before an agent proposes one", () => {
@@ -160,6 +161,9 @@ describe("SplitTripWorkspace", () => {
       });
 
       expect(screen.getByText("Everyone agreed. It's official.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy review link" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Export JSON" })).toBeInTheDocument();
+      expect(screen.getByText(/Demo sharing only/)).toBeInTheDocument();
       expect(screen.queryByText("SIMULATED — NO LIVE AGENT")).not.toBeInTheDocument();
       // The button reappears once the plan is locked... except propose_allocation
       // requires status "setup", so it should now be disabled instead.

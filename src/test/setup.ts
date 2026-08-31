@@ -31,6 +31,7 @@ Object.defineProperty(globalThis, "localStorage", {
 
 beforeEach(() => {
   storage.clear();
+  window.history.replaceState(null, "", "/");
   Reflect.deleteProperty(document, "modelContext");
 });
 

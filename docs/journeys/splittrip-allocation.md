@@ -13,7 +13,8 @@ Humans and an agent turn fixed contributions, individual/shared preferences, mus
 | 3 | Group review | Humans record each traveler’s approval, reject, or change a constraint | Current proposal, per-traveler fairness, and named approval progress |
 | 4 | Revision required | Agent calls `revise_allocation` | Replacement item IDs, reasoning, validation results |
 | 5 | Unanimously approved and valid | The final traveler approval is recorded; `lock_allocation` becomes registered | Three named approvals and valid allocation |
-| 6 | Locked | Agent calls `lock_allocation` | Immutable final allocation and final totals |
+| 6 | Locked | Agent calls `lock_allocation` | Immutable final allocation, final totals, and versioned snapshot |
+| 7 | Review elsewhere | Human reloads, exports, or opens a share link | Revalidated locked plan; shared links are read-only |
 
 ## Scenarios
 
@@ -51,6 +52,10 @@ Given the agent submits an allocation over budget, inside the protected buffer, 
 When `propose_allocation` or `revise_allocation` validates the request
 Then the action returns structured constraint violations, no approval is granted, and the UI makes each violation visible
 
+Given selected itinerary items overlap, exceed capacity, require unavailable transport, or cannot be reached in time
+When the proposal is validated
+Then the action returns the corresponding structured feasibility violation and cannot be approved
+
 ### Scenario: Prevent premature lock
 
 Given a proposal is valid but does not have every traveler approval
@@ -67,6 +72,20 @@ Given the browser does not expose `document.modelContext`
 When the workspace loads
 Then the human planning UI remains usable and a clear compatibility notice explains that agent tools are unavailable
 
+### Scenario: Persist and review a locked agreement
+
+Given a valid plan has unanimous approval and is locked
+When the planner reloads the page
+Then the versioned snapshot is revalidated against current fixtures and the same locked plan is restored
+
+Given a valid locked plan
+When the planner copies its review link and another browser opens it without local state
+Then the locked snapshot is shown read-only with copy and JSON export controls
+
+Given a share payload is malformed, oversized, from an unknown version, references unknown items, or no longer validates
+When the application starts
+Then it fails closed to a fresh plan and does not treat the payload as an agreement
+
 ## Referenced by
 
 - SplitTrip MVP (owner-provided challenge build plan)
@@ -74,5 +93,5 @@ Then the human planning UI remains usable and a clear compatibility notice expla
 
 ## Open questions
 
-- HIGH-RISK-ASSUMPTION: Reload persistence is out of scope.
+- HIGH-RISK-ASSUMPTION (resolved 2026-08-31): only unanimously locked fixture plans persist; drafts remain intentionally local to the current page session.
 - HIGH-RISK-ASSUMPTION: Three fixed traveler profiles are sufficient to demonstrate group fairness.

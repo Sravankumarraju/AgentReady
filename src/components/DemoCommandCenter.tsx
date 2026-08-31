@@ -31,7 +31,8 @@ export function DemoCommandCenter({
   onSimulate,
   canSimulate,
   isSimulating,
-  simulationCaption
+  simulationCaption,
+  readOnly
 }: {
   presets: TripPreset[];
   activePresetId: string;
@@ -45,6 +46,7 @@ export function DemoCommandCenter({
   canSimulate: boolean;
   isSimulating: boolean;
   simulationCaption: string;
+  readOnly: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const activePreset = presets.find((preset) => preset.id === activePresetId) ?? presets[0];
@@ -76,7 +78,8 @@ export function DemoCommandCenter({
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-white/72 sm:text-base">
               Blend budgets, must-haves, and vetoes into a fair plan—proposed by your agent,
-              approved by your group.
+              approved by your group. SplitTrip coordinates trip decisions; it does not settle
+              bills or reimbursements.
             </p>
           </div>
 
@@ -142,7 +145,7 @@ export function DemoCommandCenter({
                 type="button"
                 size="sm"
                 variant={preset.id === activePreset.id ? "primary" : "secondary"}
-                disabled={isSimulating}
+                disabled={isSimulating || readOnly}
                 onClick={() => onSelectPreset(preset)}
               >
                 {preset.name}
@@ -163,7 +166,7 @@ export function DemoCommandCenter({
                 type="button"
                 size="sm"
                 variant="ghost"
-                disabled={isSimulating}
+                disabled={isSimulating || readOnly}
                 onClick={onReset}
                 icon={<ArrowClockwiseIcon size={14} />}
               >
@@ -206,7 +209,7 @@ export function DemoCommandCenter({
                 </Button>
               </div>
             )}
-            {!canSimulate && !isSimulating && (
+            {!canSimulate && !isSimulating && !readOnly && (
               <p className="mt-1.5 text-[11px] text-kumo-subtle">
                 Available once a proposal isn&apos;t already in review — <button type="button" className="underline" onClick={onReset}>start over</button> to replay it.
               </p>
@@ -221,6 +224,11 @@ export function DemoCommandCenter({
           <span className="text-[11px] text-kumo-subtle">
             Agent steps use the real app actions; approval always comes from you.
           </span>
+        </div>
+      )}
+      {readOnly && (
+        <div className="border-t border-[var(--splittrip-line)] bg-kumo-elevated px-5 py-3 text-xs text-kumo-subtle sm:px-6">
+          Shared snapshot — read-only demo review. Remove the <code>#plan=</code> link fragment to start a separate plan.
         </div>
       )}
     </Surface>

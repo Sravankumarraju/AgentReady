@@ -123,10 +123,12 @@ describe("get_trip_context and get_allocation_status", () => {
       pooledBudget: number;
       constraints: { buffer: number };
       travelers: Array<{ id: string; preferredItemIds: string[] }>;
+      items: Array<{ id: string; itinerary?: { day: number; capacity: number } }>;
       planningRules: {
         lodging: { minimum: number; maximum: number };
         fairness: { description: string };
         approval: { requiredTravelerIds: string[]; threshold: string };
+        itinerary: { description: string };
       };
     };
     expect(context.pooledBudget).toBe(1700);
@@ -140,6 +142,13 @@ describe("get_trip_context and get_allocation_status", () => {
       requiredTravelerIds: ["maya", "alex", "sam"],
       threshold: "unanimous"
     });
+    expect(context.items.find((item) => item.id === "act-hike")?.itinerary).toMatchObject({
+      day: 2,
+      capacity: 8
+    });
+    expect(context.planningRules.itinerary.description).toMatch(/scheduled/i);
+    expect(context.planningRules.itinerary.description).toMatch(/transport/i);
+    expect(context.planningRules.itinerary.description).toMatch(/location/i);
 
     const status = (await tools.get("get_allocation_status")!.execute({})) as {
       status: string;
@@ -147,6 +156,20 @@ describe("get_trip_context and get_allocation_status", () => {
     };
     expect(status.status).toBe("setup");
     expect(status.proposal).toBeNull();
+  });
+
+  it("supports an explicitly disclosed under-specified baseline mode for real-agent comparison", async () => {
+    window.history.replaceState(null, "", "/?agentSchema=baseline");
+    const tools = installModelContext();
+    render(<Toasty><SplitTripWorkspace /></Toasty>);
+    await waitFor(() => expect(tools.size).toBe(3));
+
+    const context = (await tools.get("get_trip_context")!.execute({})) as Record<string, unknown>;
+    expect(context.pooledBudget).toBe(1700);
+    expect(context).not.toHaveProperty("constraints");
+    expect(context).not.toHaveProperty("travelers");
+    expect(context.evaluationDisclosure).toMatch(/intentionally omits constraints/i);
+    expect(screen.getByText("Baseline agent-evaluation mode")).toBeInTheDocument();
   });
 });
 

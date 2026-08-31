@@ -4,6 +4,14 @@ import { useMemo, useState } from "react";
 import type { Item, ItemCategory, TripConstraints } from "../types";
 import { isItemVetoed } from "../validation";
 
+function formatTime(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHour = hours % 12 || 12;
+  return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
 export const CATEGORY_ORDER: ItemCategory[] = [
   "lodging",
   "activities",
@@ -109,6 +117,21 @@ export function ItemCatalog({
               </div>
               <div className="p-4">
                 <Text size="sm" bold>{item.name}</Text>
+                {item.itinerary && (
+                  <p className="mt-1 text-[11px] leading-4 text-kumo-subtle">
+                    Day {item.itinerary.day} · {formatTime(item.itinerary.startMinutes)} · {item.itinerary.durationMinutes / 60}h · {item.itinerary.location} · capacity {item.itinerary.capacity}
+                  </p>
+                )}
+                {(item.itinerary?.requiredTransportTags.length ?? 0) > 0 && (
+                  <p className="mt-0.5 text-[10px] text-kumo-subtle">
+                    Needs: {item.itinerary!.requiredTransportTags.join(", ")}
+                  </p>
+                )}
+                {(item.providesTransportTags?.length ?? 0) > 0 && (
+                  <p className="mt-0.5 text-[10px] text-kumo-subtle">
+                    Provides: {item.providesTransportTags!.join(", ")}
+                  </p>
+                )}
                 <div className="mt-3 flex min-h-6 flex-wrap gap-1">
                   {constraints.mustHaveItemIds.includes(item.id) && <Badge variant="success">must have</Badge>}
                   {constraints.preferredItemIds.includes(item.id) && <Badge variant="info">preferred</Badge>}

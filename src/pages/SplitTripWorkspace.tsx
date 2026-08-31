@@ -69,7 +69,14 @@ function ModeToggle() {
 
 export default function SplitTripWorkspace() {
   const { state, getState, actions } = usePlanStore();
-  const webMCP = useWebMCPTools(state.status, getState, actions);
+  const agentSchemaMode = useMemo(
+    () =>
+      new URLSearchParams(window.location.search).get("agentSchema") === "baseline"
+        ? "baseline" as const
+        : "refined" as const,
+    []
+  );
+  const webMCP = useWebMCPTools(state.status, getState, actions, agentSchemaMode);
   useToolRegistrationToasts(state.registeredTools);
   const [error, setError] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState(TRIP_PRESETS[0].id);
@@ -207,6 +214,15 @@ export default function SplitTripWorkspace() {
             </Surface>
           )}
 
+          {agentSchemaMode === "baseline" && (
+            <Surface className="rounded-xl p-4 ring ring-amber-500/30" role="status">
+              <Text size="sm" bold>Baseline agent-evaluation mode</Text>
+              <p className="mt-1 text-xs text-kumo-subtle">
+                The agent context intentionally hides constraints, preferences, itinerary metadata, and approval rules. Human UI and deterministic validation remain unchanged.
+              </p>
+            </Surface>
+          )}
+
           <DemoCommandCenter
             presets={TRIP_PRESETS}
             activePresetId={activePresetId}
@@ -220,6 +236,7 @@ export default function SplitTripWorkspace() {
             canSimulate={state.status === "setup" && !simulation.isRunning}
             isSimulating={simulation.isRunning}
             simulationCaption={simulation.caption}
+            readOnly={state.snapshotSource === "shared"}
           />
 
           {state.status === "locked" && state.proposal && state.validation && (
@@ -227,6 +244,7 @@ export default function SplitTripWorkspace() {
               proposal={state.proposal}
               items={state.items}
               validation={state.validation}
+              planState={state}
             />
           )}
 

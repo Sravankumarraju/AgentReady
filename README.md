@@ -1,8 +1,9 @@
 # SplitTrip
 
-SplitTrip turns a group's contributions, must-haves, preferences, and vetoes into a trip everyone
-can approve. An agent proposes and revises a fair allocation through state-aware [WebMCP](https://webmcp.dev)
+SplitTrip turns a group's contributions, must-haves, preferences, and vetoes into a feasible trip
+everyone can approve. An agent proposes and revises the plan through state-aware [WebMCP](https://webmcp.dev)
 tools, while every named traveler must be represented and unanimously approve before anything locks in.
+It coordinates group-trip decisions; it does not settle expenses or reimbursements.
 
 Built for the [OpenAI WebMCP Challenge](https://openai.com/webmcp-challenge/).
 
@@ -18,16 +19,17 @@ sequence:
 - **Day 1** — the typed trip domain model: three demo travelers, a 14-item catalog, deterministic cap/buffer/must-have/veto/per-traveler-fairness validators, the full propose/revise/group-approve/reject/lock state machine, and the responsive planning UI.
 - **Day 2** — that state machine registered as the five real WebMCP tools (`get_trip_context`, `get_allocation_status`, `propose_allocation`, `revise_allocation`, `lock_allocation`), reactive to plan status, plus a visible tool trace and registered-tool inspector.
 - **Day 3** — closed a UX gap against the journey doc: the UI now explains *why* revision is required after a human rejects a proposal, instead of showing the same generic "nothing proposed yet" message.
-- **Day 4** — a baseline-vs-refined evaluation panel: scripted trials scored through the app's real constraint validator show a constraint-aware tool schema succeeding 15/15 times with zero violations, versus a naive schema succeeding 9/15 with 52 violations — supporting technical evidence, not a live-agent claim (see the panel's own disclosure).
+- **Day 4** — a baseline-vs-refined evaluation panel: scripted trials scored through the app's real constraint validator compare first-pass success, final success, violations, corrections, and interactions — supporting technical evidence, not a live-agent claim (see the panel's own disclosure).
 - **Day 5** — verified the complete deployed WebMCP journey in Codex's in-app browser: tool discovery, agent proposal, group consent, reactive `lock_allocation` registration, and immutable locking.
 - **Day 6** — completed the responsive visual and accessibility pass, added the in-app help guide and simulated demo mode, and prepared the narrated demo shot list.
 
-The code, deployed WebMCP flow, responsive UI, accessibility pass, and submission copy are ready.
-The remaining submission operation is recording/uploading the narrated demo video and placing its
-YouTube URL in [`docs/submission.md`](docs/submission.md).
+The current source release adds deterministic itinerary checks for time, transport, capacity, and
+location, plus versioned locked-plan persistence, read-only share links, and JSON export.
+Recording/uploading the narrated demo and adding its YouTube URL to
+[`docs/submission.md`](docs/submission.md) remains owner-managed.
 
-**No reload persistence.** All trip state (constraints, proposals, approvals) lives in memory only.
-Reloading the page resets the workspace to its default demo state — there is no save/restore.
+Locked plans persist in this browser's local storage. Share links carry a bounded, validated,
+read-only demo snapshot in the URL fragment; they are not authenticated records or booking data.
 
 ## Tech stack
 

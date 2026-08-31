@@ -14,15 +14,15 @@ the shipped build.
 
 ## Elevator pitch (one sentence, ~140 characters)
 
-An agent proposes a fair group-trip budget split through five reactive WebMCP tools; every traveler
-must be represented, and unanimous human consent is the only way to finalize it.
+An agent proposes a fair, feasible group-trip plan through five reactive WebMCP tools; every
+traveler must be represented, and unanimous human consent is the only way to finalize it.
 
 ## Inspiration
 
-Splitting a group trip's budget is a genuinely common source of friction — someone wants the nicer
+Agreeing on a group trip is a genuinely common source of friction — someone wants the nicer
 cabin, someone has a hard budget ceiling, someone vetoes anything "intense." Usually this gets
-resolved (badly) over a group chat with fifteen back-and-forth messages and one person quietly
-resentful about who paid for what. SplitTrip asks: what if an agent did the tedious constraint
+resolved (badly) over a group chat with fifteen back-and-forth messages. SplitTrip is decision
+coordination, not expense settlement: it asks what happens when an agent does the tedious constraint
 arithmetic — checking budget, must-haves, vetoes, and fairness simultaneously — while the group kept
 the decision that actually matters, the final yes?
 
@@ -40,14 +40,15 @@ shared preferences — while every named traveler also has individual preference
 An agent (or, in the simulated demo mode built into the page, a scripted stand-in using the exact
 same code path) reads that context and proposes a complete allocation. The app validates it
 deterministically against budget cap, protected buffer, must-haves, vetoes, shared preference coverage,
-exactly one lodging, and per-traveler representation — and returns structured, specific violations if it fails
-any of them, never a generic error.
+exactly one lodging, per-traveler representation, schedule conflicts, capacity, transport compatibility,
+and location feasibility — and returns structured, specific violations if it fails any of them.
 
 The proposal, its rationale, every constraint violation, and a named fairness breakdown render live.
 Humans either reject it or record Maya, Alex, and Sam’s approvals. **Only after all three approvals** does a fifth tool — `lock_allocation` — come into
 existence for the agent to call. Once locked, the plan is immutable, and the page shows a
-shareable final summary: total spent, buffer preserved, traveler representation, and the
-agent's own rationale as a pull-quote.
+shareable final summary: total spent, buffer preserved, traveler representation, and the agent's
+own rationale. The locked snapshot survives reload, can be exported as JSON, and can be shared as a
+bounded read-only URL snapshot. The snapshot is explicitly unauthenticated demo data, not a booking.
 
 ## How I built it — WebMCP implementation approach
 
@@ -96,14 +97,15 @@ under-specified schema that only tells an agent the total budget), across 5 cons
 3 catalog orderings — 15 trials each, scored by the app's own real `validateAllocation()`, not a
 separate re-implementation:
 
-| | Task success | Hard-constraint violations | Human interventions |
-|---|---|---|---|
-| Constraint-blind ("baseline") | 9 / 15 (60%) | 52 | 14 |
-| Constraint-aware ("refined", shipped) | 15 / 15 (100%) | 0 | 0 |
+| | First-pass success | Final success | Violations | Human corrections | Interactions |
+|---|---:|---:|---:|---:|---:|
+| Constraint-blind ("baseline") | 0 / 15 | 15 / 15 | 81 | 15 | 75 |
+| Constraint-aware ("refined", shipped) | 15 / 15 | 15 / 15 | 0 | 0 | 60 |
 
-These are honestly labeled in the app itself as scripted trials exercising the real validator, not
-captured live-agent runs — supporting technical evidence for the design, not a claim that the
-agent has "self-improved."
+These are honestly labeled as scripted trials exercising the real validator, not captured
+live-agent runs. Live invocation was attempted in Codex's in-app browser and connected Chrome, but
+neither client exposed callable WebMCP capability in this environment; no live-agent result is
+claimed. The blocked attempt is recorded in `docs/evidence/real-agent-evaluation-2026-08-31.md`.
 
 ## Challenges I ran into
 
@@ -114,28 +116,28 @@ that visible: live toasts on registration changes, an explanatory paragraph stat
 in plain language, and a simulated demo mode so the full propose → approve → lock loop is watchable
 even without a live WebMCP-capable browser or agent client on hand.
 
-The other real challenge was validating an experimental browser integration consistently. Most of
-the automated development loop used a faithful mock of `document.modelContext`, then the complete
-deployed journey was verified in Codex's WebMCP-capable in-app browser: it discovered the setup
-tools, called `propose_allocation`, kept `lock_allocation` absent at two approvals, exposed it only at three,
-and successfully locked the final plan.
+The other real challenge was validating an experimental browser integration consistently. The DOM
+reported a populated `document.modelContext` registry, but the available Codex and connected-Chrome
+automation clients did not expose a callable WebMCP capability. The state-aware registry lifecycle
+is therefore covered by automated integration tests and captured UI evidence, while live-agent
+trial results remain explicitly unclaimed.
 
 ## Accomplishments I'm proud of
 
 - A unanimous human-approval gate that's an architectural property, not a UI convention — `lock_allocation`
   is provably absent from the tool registry until every required traveler acts, checked by an automated test that
   calls a captured stale tool reference *after* a rejection and confirms it still fails.
-- 67 automated tests covering the full state machine, every hard-constraint violation individually
-  and in combination, the reactive tool lifecycle across every transition, and an in-flight-call
-  edge case (a tool call that triggers its own tool's unregistration still completes successfully).
+- Automated tests cover the full state machine, hard-constraint violations, persistence validation,
+  the reactive tool lifecycle across every transition, and an in-flight-call edge case.
 - Real, non-cherry-picked evaluation numbers, not fabricated constants — the constraint-blind
   strategy genuinely succeeds sometimes (when a scenario happens to be easy), which is more
   credible than a rigged 0% vs 100%.
 
 ## What's next
 
-Authenticated multi-user collaboration (today one person records a clearly disclosed demo consent checklist), editable traveler profiles, a visual day-by-day itinerary view, and a second-client
-compatibility pass against flag-enabled Chrome 149+ as WebMCP support matures.
+Authenticated multi-user collaboration (today one person records a clearly disclosed demo consent
+checklist), editable traveler profiles, booking integrations, and a live-agent compatibility pass
+when a client exposes callable WebMCP automation.
 
 ## Built with
 

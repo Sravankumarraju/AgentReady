@@ -5,16 +5,25 @@ import type {
   FairnessSummary,
   Item,
   Traveler,
+  TripLocation,
   TripConstraints,
   ValidationResult
 } from "./types";
+
+const LOCATION_TRAVEL_MINUTES: Record<TripLocation, Record<TripLocation, number>> = {
+  airport: { airport: 0, downtown: 25, lakeside: 60, riverside: 45, trailhead: 50 },
+  downtown: { airport: 25, downtown: 0, lakeside: 40, riverside: 25, trailhead: 35 },
+  lakeside: { airport: 60, downtown: 40, lakeside: 0, riverside: 30, trailhead: 45 },
+  riverside: { airport: 45, downtown: 25, lakeside: 30, riverside: 0, trailhead: 20 },
+  trailhead: { airport: 50, downtown: 35, lakeside: 45, riverside: 20, trailhead: 0 }
+};
 
 function itemName(items: Item[], id: string): string {
   return items.find((item) => item.id === id)?.name ?? id;
 }
 
 // Shared by validateAllocation below and the evaluation harness (src/eval/),
-// so both ever check exactly one veto rule against the real catalog.
+// so both check exactly one veto rule against the real catalog.
 export function isItemVetoed(item: Item, constraints: TripConstraints): boolean {
   return (
     constraints.vetoedItemIds.includes(item.id) ||
@@ -111,6 +120,77 @@ export function computeFairness(
   };
 }
 
+export function getItineraryViolations(
+  travelers: Traveler[],
+  resolvedItems: Item[]
+): ConstraintViolation[] {
+  const violations: ConstraintViolation[] = [];
+  const scheduled = resolvedItems
+    .filter((item) => item.itinerary)
+    .sort((a, b) =>
+      a.itinerary!.day - b.itinerary!.day ||
+      a.itinerary!.startMinutes - b.itinerary!.startMinutes
+    );
+
+  for (const item of scheduled) {
+    if (item.itinerary!.capacity < travelers.length) {
+      violations.push({
+        code: "insufficient_capacity",
+        message: `${item.name} holds ${item.itinerary!.capacity}, fewer than the ${travelers.length} travelers in this plan.`,
+        itemIds: [item.id]
+      });
+    }
+  }
+
+  for (let index = 0; index < scheduled.length; index += 1) {
+    const current = scheduled[index];
+    const currentSlot = current.itinerary!;
+    for (let otherIndex = index + 1; otherIndex < scheduled.length; otherIndex += 1) {
+      const next = scheduled[otherIndex];
+      const nextSlot = next.itinerary!;
+      if (currentSlot.day !== nextSlot.day) break;
+      const currentEnd = currentSlot.startMinutes + currentSlot.durationMinutes;
+      if (nextSlot.startMinutes < currentEnd) {
+        violations.push({
+          code: "time_conflict",
+          message: `${current.name} overlaps ${next.name} on day ${currentSlot.day}.`,
+          itemIds: [current.id, next.id]
+        });
+        continue;
+      }
+      const availableTravelMinutes = nextSlot.startMinutes - currentEnd;
+      const requiredTravelMinutes =
+        LOCATION_TRAVEL_MINUTES[currentSlot.location][nextSlot.location];
+      if (availableTravelMinutes < requiredTravelMinutes) {
+        violations.push({
+          code: "location_infeasible",
+          message: `${current.name} to ${next.name} allows ${availableTravelMinutes} minutes, but the demo travel matrix requires ${requiredTravelMinutes}.`,
+          itemIds: [current.id, next.id]
+        });
+      }
+      break;
+    }
+  }
+
+  const providedTransportTags = new Set(
+    resolvedItems.flatMap((item) => item.providesTransportTags ?? [])
+  );
+  for (const item of scheduled) {
+    const missingTags = item.itinerary!.requiredTransportTags.filter(
+      (tag) => !providedTransportTags.has(tag)
+    );
+    if (missingTags.length > 0) {
+      violations.push({
+        code: "transport_incompatible",
+        message: `${item.name} requires transport capability: ${missingTags.join(", ")}.`,
+        itemIds: [item.id]
+      });
+    }
+  }
+
+  return violations;
+}
+
 export function validateAllocation(
   travelers: Traveler[],
   items: Item[],
@@ -121,6 +201,8 @@ export function validateAllocation(
   const totals = computeTotals(travelers, resolved, constraints.buffer);
   const fairness = computeFairness(travelers, constraints, itemIds);
   const violations: ConstraintViolation[] = [];
+
+  violations.push(...getItineraryViolations(travelers, resolved));
 
   if (totals.itemsTotal > totals.pooledBudget) {
     violations.push({

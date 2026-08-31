@@ -1,5 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { DEFAULT_CONSTRAINTS, DEMO_ITEMS, DEMO_TRAVELERS } from "./fixtures";
+import { DEFAULT_CONSTRAINTS } from "./fixtures";
+import {
+  clearPersistedPlan,
+  createFreshPlanState,
+  persistLockedPlan,
+  restoreInitialPlanState
+} from "./persistence";
 import type {
   PlanState,
   Proposal,
@@ -10,18 +16,7 @@ import type {
 import { validateAllocation } from "./validation";
 
 function initialState(): PlanState {
-  return {
-    travelers: DEMO_TRAVELERS,
-    items: DEMO_ITEMS,
-    constraints: { ...DEFAULT_CONSTRAINTS },
-    status: "setup",
-    proposal: null,
-    validation: null,
-    proposalCount: 0,
-    approvedTravelerIds: [],
-    trace: [],
-    registeredTools: []
-  };
+  return restoreInitialPlanState() ?? createFreshPlanState();
 }
 
 // The single source of truth for "can this proposal be approved right now" —
@@ -123,9 +118,14 @@ export function usePlanStore(): {
 
   const resetPlan = useCallback(
     (constraints: TripConstraints = DEFAULT_CONSTRAINTS) => {
+      if (stateRef.current.snapshotSource === "shared") {
+        throw new Error("A shared plan is read-only. Remove the share link to start a new plan.");
+      }
+      clearPersistedPlan();
       const next = initialState();
       commit({
         ...next,
+        snapshotSource: "fresh",
         constraints: {
           ...constraints,
           mustHaveItemIds: [...constraints.mustHaveItemIds],
@@ -197,7 +197,9 @@ export function usePlanStore(): {
     if (current.status !== "approved" || !current.validation?.valid) {
       throw new Error("Only a currently valid approved proposal can be locked.");
     }
-    commit({ ...current, status: "locked" });
+    const locked = { ...current, status: "locked" as const, snapshotSource: "local" as const };
+    persistLockedPlan(locked);
+    commit(locked);
   }, [commit]);
 
   const appendTrace = useCallback(
@@ -273,9 +275,23 @@ export function selectTripContext(state: PlanState) {
         requiredTravelerIds: state.travelers.map((traveler) => traveler.id),
         threshold: "unanimous",
         description: "All traveler approvals must be recorded in the human UI before locking."
+      },
+      itinerary: {
+        description:
+          "Scheduled items must not overlap, must fit all travelers, must allow the fixture travel time between locations, and must have any required transport capability selected."
       }
     },
     status: state.status
+  };
+}
+
+export function selectBaselineTripContext(state: PlanState) {
+  return {
+    pooledBudget: state.travelers.reduce((sum, traveler) => sum + traveler.contribution, 0),
+    items: state.items.map(({ id, name, category, price }) => ({ id, name, category, price })),
+    status: state.status,
+    evaluationDisclosure:
+      "Baseline evaluation mode intentionally omits constraints, traveler preferences, itinerary metadata, and approval rules."
   };
 }
 

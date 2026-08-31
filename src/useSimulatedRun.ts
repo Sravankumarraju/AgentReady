@@ -75,7 +75,10 @@ export function useSimulatedRun(actions: PlanActions, status: PlanStatus) {
     setStep("locking");
     void (async () => {
       try {
-        await delay(800);
+        // Keep the approved state visible long enough for humans (and the
+        // challenge video) to observe lock_allocation registering before the
+        // simulated agent calls it.
+        await delay(2500);
         actions.lockAllocation();
         await delay(700);
         setStep("done");

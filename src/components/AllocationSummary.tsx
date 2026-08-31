@@ -23,7 +23,7 @@ export function AllocationSummary({
     <Surface className="splittrip-card space-y-4 rounded-3xl p-5">
       <div>
         <div className="splittrip-eyebrow text-[10px] font-bold">PLAN HEALTH</div>
-        <Text variant="heading" as="h2">Budget and fairness</Text>
+        <Text variant="heading" as="h2">Budget, fairness, and feasibility</Text>
       </div>
 
       <Meter
@@ -99,7 +99,7 @@ export function AllocationSummary({
               description={
                 status === "locked"
                   ? "This allocation is locked and final."
-                  : "This allocation satisfies every hard constraint."
+                  : "This allocation satisfies budget, lodging, veto, fairness, schedule, capacity, transport, and location rules."
               }
             />
           )}

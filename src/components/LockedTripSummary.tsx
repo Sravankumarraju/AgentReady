@@ -1,8 +1,9 @@
 import { Badge, Button, Surface, Text, useKumoToastManager } from "@cloudflare/kumo";
-import { CheckCircleIcon, ClipboardTextIcon, LockKeyIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, ClipboardTextIcon, DownloadSimpleIcon, LinkIcon, LockKeyIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "./ItemCatalog";
-import type { Item, ItemCategory, Proposal, ValidationResult } from "../types";
+import { createShareUrl, createSnapshotJson } from "../persistence";
+import type { Item, ItemCategory, PlanState, Proposal, ValidationResult } from "../types";
 
 function buildSummaryText(
   proposal: Proposal,
@@ -36,11 +37,13 @@ function buildSummaryText(
 export function LockedTripSummary({
   proposal,
   items,
-  validation
+  validation,
+  planState
 }: {
   proposal: Proposal;
   items: Item[];
   validation: ValidationResult;
+  planState: PlanState;
 }) {
   const toast = useKumoToastManager();
   const [copied, setCopied] = useState(false);
@@ -77,6 +80,42 @@ export function LockedTripSummary({
     }
   }
 
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(createShareUrl(planState));
+      toast.add({
+        title: "Review link copied",
+        description: "The link contains a read-only demo snapshot of this locked plan.",
+        variant: "success",
+        timeout: 3000
+      });
+    } catch {
+      toast.add({
+        title: "Couldn't copy the review link",
+        description: "Your browser blocked clipboard access.",
+        variant: "error"
+      });
+    }
+  }
+
+  function downloadJson() {
+    try {
+      const blob = new Blob([createSnapshotJson(planState)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "splittrip-locked-plan.json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.add({
+        title: "Couldn't export the plan",
+        description: "The browser could not create the JSON download.",
+        variant: "error"
+      });
+    }
+  }
+
   return (
     <Surface className="splittrip-card-strong overflow-hidden rounded-[2rem] border-0">
       <div className="splittrip-hero relative overflow-hidden p-6 text-white sm:p-8">
@@ -95,15 +134,17 @@ export function LockedTripSummary({
               forth needed.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={copySummary}
-            icon={copied ? <CheckCircleIcon size={14} /> : <ClipboardTextIcon size={14} />}
-          >
-            {copied ? "Copied" : "Copy trip summary"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={copySummary} icon={copied ? <CheckCircleIcon size={14} /> : <ClipboardTextIcon size={14} />}>
+              {copied ? "Copied" : "Copy trip summary"}
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={copyShareLink} icon={<LinkIcon size={14} />}>
+              Copy review link
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={downloadJson} icon={<DownloadSimpleIcon size={14} />}>
+              Export JSON
+            </Button>
+          </div>
         </div>
 
         <div className="relative mt-6 grid grid-cols-3 gap-3">
@@ -161,6 +202,9 @@ export function LockedTripSummary({
           </p>
         </div>
       </div>
+      <p className="border-t border-[var(--splittrip-line)] px-5 py-3 text-[11px] text-kumo-subtle sm:px-6">
+        Demo sharing only — the URL contains the locked fixture snapshot and is not authenticated, private storage, or a booking confirmation.
+      </p>
     </Surface>
   );
 }

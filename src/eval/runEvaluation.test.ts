@@ -31,6 +31,14 @@ describe("summarizeBySchemaVersion", () => {
   it("the refined schema succeeds on every scripted scenario", () => {
     const [, refined] = summarizeBySchemaVersion(runAllTrials());
     expect(refined.tasksSucceeded).toBe(refined.trialCount);
+    expect(refined.firstPassSucceeded).toBe(refined.trialCount);
+  });
+
+  it("records the baseline's correction burden separately from final completion", () => {
+    const [baseline, refined] = summarizeBySchemaVersion(runAllTrials());
+    expect(baseline.tasksSucceeded).toBe(baseline.trialCount);
+    expect(baseline.firstPassSucceeded).toBeLessThan(baseline.trialCount);
+    expect(baseline.humanInterventions).toBeGreaterThan(refined.humanInterventions);
   });
 });
 

@@ -18,6 +18,7 @@ export type TrialOutcome = {
   schemaVersion: SchemaVersion;
   scenario: string;
   ordering: CatalogOrdering;
+  firstPassSucceeded: boolean;
   taskSucceeded: boolean;
   hardConstraintViolations: number;
   invalidCalls: number;
@@ -29,6 +30,7 @@ export type ScenarioSummary = {
   schemaVersion: SchemaVersion;
   scenario: string;
   trialCount: number;
+  firstPassSucceeded: number;
   tasksSucceeded: number;
   hardConstraintViolations: number;
   invalidCalls: number;
@@ -84,7 +86,8 @@ function runTrial(
     : null;
   if (validation) hardConstraintViolations += validation.violations.length;
 
-  let taskSucceeded = Boolean(validation?.valid);
+  const firstPassSucceeded = Boolean(validation?.valid);
+  let taskSucceeded = firstPassSucceeded;
 
   if (!taskSucceeded) {
     humanInterventions += 1; // the human's reject
@@ -108,6 +111,7 @@ function runTrial(
     schemaVersion,
     scenario: scenario.name,
     ordering,
+    firstPassSucceeded,
     taskSucceeded,
     hardConstraintViolations,
     invalidCalls,
@@ -141,6 +145,7 @@ export function summarizeByScenario(outcomes: TrialOutcome[]): ScenarioSummary[]
     schemaVersion: trials[0].schemaVersion,
     scenario: trials[0].scenario,
     trialCount: trials.length,
+    firstPassSucceeded: trials.filter((trial) => trial.firstPassSucceeded).length,
     tasksSucceeded: trials.filter((t) => t.taskSucceeded).length,
     hardConstraintViolations: trials.reduce((sum, t) => sum + t.hardConstraintViolations, 0),
     invalidCalls: trials.reduce((sum, t) => sum + t.invalidCalls, 0),
@@ -163,6 +168,7 @@ export function summarizeBySchemaVersion(outcomes: TrialOutcome[]): ScenarioSumm
       schemaVersion,
       scenario: "all scenarios",
       trialCount: trials.length,
+      firstPassSucceeded: trials.filter((trial) => trial.firstPassSucceeded).length,
       tasksSucceeded: trials.filter((t) => t.taskSucceeded).length,
       hardConstraintViolations: trials.reduce((sum, t) => sum + t.hardConstraintViolations, 0),
       invalidCalls: trials.reduce((sum, t) => sum + t.invalidCalls, 0),

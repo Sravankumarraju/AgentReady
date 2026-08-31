@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { allocationArgsSchema, parseArgs, toolInputSchemas } from "./schemas";
-import { selectAllocationStatus, selectTripContext, type PlanActions } from "./usePlanStore";
+import {
+  selectAllocationStatus,
+  selectBaselineTripContext,
+  selectTripContext,
+  type PlanActions
+} from "./usePlanStore";
 import type { PlanState, PlanStatus } from "./types";
 
 export type WebMCPToolsState = {
@@ -14,6 +19,7 @@ function errorMessage(caught: unknown): string {
 }
 
 const ALWAYS_ON_TOOL_NAMES = ["get_trip_context", "get_allocation_status"];
+export type AgentSchemaMode = "baseline" | "refined";
 
 // The single source of truth for which tool names apply to which plan
 // status (AC-9). buildTools() below and the ToolInspector UI both derive
@@ -29,7 +35,8 @@ export function toolNamesForStatus(status: PlanStatus): string[] {
 function buildTools(
   status: PlanStatus,
   getState: () => PlanState,
-  actions: PlanActions
+  actions: PlanActions,
+  schemaMode: AgentSchemaMode
 ): WebMCPTool[] {
   const names = new Set(toolNamesForStatus(status));
   const tools: WebMCPTool[] = [];
@@ -38,11 +45,16 @@ function buildTools(
     tools.push({
       name: "get_trip_context",
       description:
-        "Return the authoritative travelers and their preferences, contributions, pooled budget, constraints, fairness/approval planning rules, and item catalog.",
+        schemaMode === "baseline"
+          ? "Return the pooled budget and basic item catalog for an intentionally under-specified evaluation baseline."
+          : "Return the authoritative travelers and their preferences, contributions, pooled budget, constraints, fairness/approval/itinerary planning rules, and item catalog.",
       inputSchema: toolInputSchemas.getTripContext,
       annotations: { readOnlyHint: true, untrustedContentHint: false },
       async execute() {
-        const result = selectTripContext(getState());
+        const result =
+          schemaMode === "baseline"
+            ? selectBaselineTripContext(getState())
+            : selectTripContext(getState());
         actions.appendTrace({ tool: "get_trip_context", args: {}, result });
         return result;
       }
@@ -68,7 +80,9 @@ function buildTools(
     tools.push({
       name: "propose_allocation",
       description:
-        "Submit a complete initial set of catalog item IDs and a rationale. The set must include exactly one lodging. Only available when no proposal exists.",
+        schemaMode === "baseline"
+          ? "Submit an initial set of catalog item IDs and a rationale. Only available when no proposal exists."
+          : "Submit a complete initial set of catalog item IDs and a rationale. Include exactly one lodging and satisfy budget, fairness, schedule, capacity, transport, and location rules. Only available when no proposal exists.",
       inputSchema: toolInputSchemas.proposeAllocation,
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       async execute(args) {
@@ -162,7 +176,8 @@ function buildTools(
 export function useWebMCPTools(
   status: PlanStatus,
   getState: () => PlanState,
-  actions: PlanActions
+  actions: PlanActions,
+  schemaMode: AgentSchemaMode = "refined"
 ): WebMCPToolsState {
   const [state, setState] = useState<WebMCPToolsState>({
     supported: false,
@@ -181,7 +196,7 @@ export function useWebMCPTools(
     const controller = new AbortController();
     setState({ supported: true, registered: false, error: null });
 
-    const tools = buildTools(status, getState, actions);
+    const tools = buildTools(status, getState, actions, schemaMode);
 
     async function registerTools() {
       try {
@@ -220,7 +235,7 @@ export function useWebMCPTools(
       controller.abort();
       actions.setRegisteredTools([]);
     };
-  }, [status, getState, actions]);
+  }, [status, getState, actions, schemaMode]);
 
   return state;
 }

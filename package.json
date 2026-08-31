@@ -1,7 +1,7 @@
 {
   "name": "splittrip",
   "version": "0.1.0",
-  "description": "SplitTrip: a human-approval-gated WebMCP app where an agent proposes and revises a fair group-trip allocation under a fixed pooled budget.",
+  "description": "SplitTrip: consent-bound WebMCP decision coordination for fair, feasible group-trip plans.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -50,77 +50,144 @@ export const DEMO_ITEMS: Item[] = [
     name: "Guided Sunrise Hike",
     category: "activities",
     price: 60,
-    tags: ["outdoor", "relaxing"]
+    tags: ["outdoor", "relaxing"],
+    itinerary: {
+      day: 2,
+      startMinutes: 420,
+      durationMinutes: 180,
+      location: "trailhead",
+      capacity: 8,
+      requiredTransportTags: ["trail-access"]
+    }
   },
   {
     id: "act-zipline",
     name: "Canyon Zipline Tour",
     category: "activities",
     price: 180,
-    tags: ["intense", "adventure"]
+    tags: ["intense", "adventure"],
+    itinerary: {
+      day: 2,
+      startMinutes: 600,
+      durationMinutes: 120,
+      location: "trailhead",
+      capacity: 2,
+      requiredTransportTags: ["trail-access"]
+    }
   },
   {
     id: "act-spa",
     name: "Hot Springs Spa Day",
     category: "activities",
     price: 120,
-    tags: ["relaxing", "wellness"]
+    tags: ["relaxing", "wellness"],
+    itinerary: {
+      day: 2,
+      startMinutes: 610,
+      durationMinutes: 120,
+      location: "riverside",
+      capacity: 6,
+      requiredTransportTags: []
+    }
   },
   {
     id: "act-whitewater",
     name: "Whitewater Rafting",
     category: "activities",
     price: 150,
-    tags: ["intense", "adventure", "water"]
+    tags: ["intense", "adventure", "water"],
+    itinerary: {
+      day: 2,
+      startMinutes: 570,
+      durationMinutes: 150,
+      location: "riverside",
+      capacity: 10,
+      requiredTransportTags: []
+    }
   },
   {
     id: "act-museum",
     name: "Local History Museum",
     category: "activities",
     price: 25,
-    tags: ["culture", "relaxing"]
+    tags: ["culture", "relaxing"],
+    itinerary: {
+      day: 1,
+      startMinutes: 660,
+      durationMinutes: 90,
+      location: "downtown",
+      capacity: 30,
+      requiredTransportTags: []
+    }
   },
   {
     id: "food-tasting",
     name: "Farm-to-Table Tasting Menu",
     category: "food",
     price: 140,
-    tags: ["dinner", "local"]
+    tags: ["dinner", "local"],
+    itinerary: {
+      day: 1,
+      startMinutes: 1110,
+      durationMinutes: 120,
+      location: "downtown",
+      capacity: 12,
+      requiredTransportTags: []
+    }
   },
   {
     id: "food-picnic",
     name: "Trailhead Picnic Basket",
     category: "food",
     price: 45,
-    tags: ["lunch", "budget"]
+    tags: ["lunch", "budget"],
+    itinerary: {
+      day: 2,
+      startMinutes: 780,
+      durationMinutes: 60,
+      location: "trailhead",
+      capacity: 6,
+      requiredTransportTags: ["trail-access"]
+    }
   },
   {
     id: "food-groceries",
     name: "Group Groceries Run",
     category: "food",
     price: 90,
-    tags: ["self-catered", "budget"]
+    tags: ["self-catered", "budget"],
+    itinerary: {
+      day: 1,
+      startMinutes: 900,
+      durationMinutes: 60,
+      location: "downtown",
+      capacity: 12,
+      requiredTransportTags: []
+    }
   },
   {
     id: "trans-van",
     name: "Shared Van Rental (3 days)",
     category: "transport",
     price: 210,
-    tags: ["group", "flexible"]
+    tags: ["group", "flexible"],
+    providesTransportTags: ["road-access", "trail-access"]
   },
   {
     id: "trans-shuttle",
     name: "Airport Shuttle Passes",
     category: "transport",
     price: 75,
-    tags: ["essential"]
+    tags: ["essential"],
+    providesTransportTags: ["airport-transfer", "road-access"]
   },
   {
     id: "trans-bikes",
     name: "Mountain Bike Rentals",
     category: "transport",
     price: 90,
-    tags: ["active", "outdoor"]
+    tags: ["active", "outdoor"],
+    providesTransportTags: ["trail-access"]
   }
 ];
 

@@ -1,11 +1,29 @@
 export type ItemCategory = "lodging" | "activities" | "food" | "transport";
 
+export type TripLocation =
+  | "airport"
+  | "downtown"
+  | "lakeside"
+  | "riverside"
+  | "trailhead";
+
+export type ItinerarySlot = {
+  readonly day: 1 | 2 | 3;
+  readonly startMinutes: number;
+  readonly durationMinutes: number;
+  readonly location: TripLocation;
+  readonly capacity: number;
+  readonly requiredTransportTags: readonly string[];
+};
+
 export type Item = {
   readonly id: string;
   readonly name: string;
   readonly category: ItemCategory;
   readonly price: number;
   readonly tags: readonly string[];
+  readonly itinerary?: ItinerarySlot;
+  readonly providesTransportTags?: readonly string[];
 };
 
 export type Traveler = {
@@ -38,7 +56,11 @@ export type ConstraintViolationCode =
   | "missing_must_have"
   | "contains_veto"
   | "unfair_preferences"
-  | "unrepresented_traveler";
+  | "unrepresented_traveler"
+  | "time_conflict"
+  | "insufficient_capacity"
+  | "transport_incompatible"
+  | "location_infeasible";
 
 export type ConstraintViolation = {
   code: ConstraintViolationCode;
@@ -82,6 +104,8 @@ export type ValidationResult = {
   violations: ConstraintViolation[];
 };
 
+export type SnapshotSource = "fresh" | "local" | "shared";
+
 export type ToolTraceEntry = {
   id: string;
   tool: string;
@@ -104,6 +128,7 @@ export type PlanState = {
   // requires explaining why revision is required, not just that none exists.
   proposalCount: number;
   approvedTravelerIds: string[];
+  snapshotSource: SnapshotSource;
   trace: ToolTraceEntry[];
   registeredTools: string[];
 };
