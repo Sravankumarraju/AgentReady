@@ -2,8 +2,8 @@
 
 Ready to paste into Devpost. Sections map to the official rules' required content (use case fit,
 UX improvements, human-agent collaboration possibilities, WebMCP implementation approach) plus the
-standard Devpost fields. Update the bracketed items — `[ ]` — before submitting; everything else is
-already accurate to the shipped build.
+standard Devpost fields. Add the demo-video URL before submitting; everything else is accurate to
+the shipped build.
 
 **Live URL:** https://splittrip.splittrip.workers.dev
 **Repo:** https://github.com/Sravankumarraju/AgentReady (public — confirmed)
@@ -115,17 +115,18 @@ that visible: live toasts on registration changes, an explanatory paragraph stat
 in plain language, and a simulated demo mode so the full propose → approve → lock loop is watchable
 even without a live WebMCP-capable browser or agent client on hand.
 
-The other real challenge: everything in this build was verified against a faithful mock of
-`document.modelContext`, because [ no WebMCP-capable Chrome or ChatGPT in-app browser was available
-during development — update this line once you've completed a real-agent run ]. That gap is the
-single most important thing left to close before relying on this for judging.
+The other real challenge was validating an experimental browser integration consistently. Most of
+the automated development loop used a faithful mock of `document.modelContext`, then the complete
+deployed journey was verified in Codex's WebMCP-capable in-app browser: it discovered the setup
+tools, called `propose_allocation`, exposed `lock_allocation` only after the human approval click,
+and successfully locked the final plan.
 
 ## Accomplishments I'm proud of
 
 - A human-approval gate that's an architectural property, not a UI convention — `lock_allocation`
   is provably absent from the tool registry until a human acts, checked by an automated test that
   calls a captured stale tool reference *after* a rejection and confirms it still fails.
-- 52 automated tests covering the full state machine, every hard-constraint violation individually
+- 57 automated tests covering the full state machine, every hard-constraint violation individually
   and in combination, the reactive tool lifecycle across every transition, and an in-flight-call
   edge case (a tool call that triggers its own tool's unregistration still completes successfully).
 - Real, non-cherry-picked evaluation numbers, not fabricated constants — the constraint-blind
@@ -135,8 +136,8 @@ single most important thing left to close before relying on this for judging.
 ## What's next
 
 Real multi-user collaboration (today one person sets constraints on behalf of the whole group, by
-deliberate MVP scope), a visual day-by-day itinerary view for the locked plan, and — first, before
-anything else — a real-agent verification pass against ChatGPT's in-app browser and Chrome 149+.
+deliberate MVP scope), a visual day-by-day itinerary view for the locked plan, and a second-client
+compatibility pass against flag-enabled Chrome 149+ as WebMCP support matures.
 
 ## Built with
 

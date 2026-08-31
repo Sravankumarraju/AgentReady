@@ -8,7 +8,7 @@ Built for the [OpenAI WebMCP Challenge](https://openai.com/webmcp-challenge/).
 
 ## Status
 
-This repository is under active development for the challenge (deadline: September 3, 2026, 1:00 PM PDT).
+This build is feature-complete for the challenge (deadline: September 3, 2026, 1:00 PM PDT).
 Live at **https://splittrip.splittrip.workers.dev**.
 
 Built so far, per [`docs/splittrip-webmcp-plan.md`](docs/splittrip-webmcp-plan.md)'s seven-day
@@ -19,15 +19,12 @@ sequence:
 - **Day 2** — that state machine registered as the five real WebMCP tools (`get_trip_context`, `get_allocation_status`, `propose_allocation`, `revise_allocation`, `lock_allocation`), reactive to plan status, plus a visible tool trace and registered-tool inspector.
 - **Day 3** — closed a UX gap against the journey doc: the UI now explains *why* revision is required after a human rejects a proposal, instead of showing the same generic "nothing proposed yet" message.
 - **Day 4** — a baseline-vs-refined evaluation panel: scripted trials scored through the app's real constraint validator show a constraint-aware tool schema succeeding 15/15 times with zero violations, versus a naive schema succeeding 8/15 with 33 violations — supporting technical evidence, not a live-agent claim (see the panel's own disclosure).
+- **Day 5** — verified the complete deployed WebMCP journey in Codex's in-app browser: tool discovery, agent proposal, human approval, reactive `lock_allocation` registration, and immutable locking.
+- **Day 6** — completed the responsive visual and accessibility pass, added the in-app help guide and simulated demo mode, and prepared the narrated demo shot list.
 
-**Still open before submission** — see [`docs/specs/splittrip-mvp.md`](docs/specs/splittrip-mvp.md)'s
-implementation notes for full detail:
-
-- **Real-agent verification** (Day 5): every check so far runs against a mocked `document.modelContext`
-  in tests, or a browser that lacks WebMCP support at all — no WebMCP-capable Chrome (149+, flag
-  enabled) or ChatGPT in-app browser has been available to confirm the tools actually work against a
-  real agent client. This is the single most important remaining check before relying on the demo.
-- **Visual polish, accessibility pass, and the sub-three-minute narrated demo video** (Day 6).
+The code, deployed WebMCP flow, responsive UI, accessibility pass, and submission copy are ready.
+The remaining submission operation is recording/uploading the narrated demo video and placing its
+YouTube URL in [`docs/submission.md`](docs/submission.md).
 
 **No reload persistence.** All trip state (constraints, proposals, approvals) lives in memory only.
 Reloading the page resets the workspace to its default demo state — there is no save/restore.
