@@ -18,6 +18,7 @@ function initialState(): PlanState {
     proposal: null,
     validation: null,
     proposalCount: 0,
+    approvedTravelerIds: [],
     trace: [],
     registeredTools: []
   };
@@ -27,9 +28,15 @@ function initialState(): PlanState {
 // both the store's guard and the UI's disabled state read this, so the rule
 // can't drift out of sync between the two.
 export function canApproveProposal(
-  state: Pick<PlanState, "status" | "validation">
+  state: Pick<PlanState, "status" | "validation" | "travelers" | "approvedTravelerIds">,
+  travelerId?: string
 ): boolean {
-  return state.status === "review" && Boolean(state.validation?.valid);
+  if (state.status !== "review" || !state.validation?.valid) return false;
+  if (!travelerId) return true;
+  return (
+    state.travelers.some((traveler) => traveler.id === travelerId) &&
+    !state.approvedTravelerIds.includes(travelerId)
+  );
 }
 
 export type PlanActions = {
@@ -37,7 +44,7 @@ export type PlanActions = {
   resetPlan: (constraints?: TripConstraints) => void;
   proposeAllocation: (itemIds: string[], rationale: string) => ValidationResult;
   reviseAllocation: (itemIds: string[], rationale: string) => ValidationResult;
-  approveProposal: () => void;
+  approveProposal: (travelerId: string) => void;
   rejectProposal: () => void;
   lockAllocation: () => void;
   appendTrace: (entry: Omit<ToolTraceEntry, "id" | "timestamp">) => void;
@@ -75,6 +82,7 @@ export function usePlanStore(): {
         proposal: { itemIds, rationale } satisfies Proposal,
         validation,
         proposalCount: current.proposalCount + 1,
+        approvedTravelerIds: [],
         status: "review"
       });
       return validation;
@@ -104,6 +112,7 @@ export function usePlanStore(): {
         ...current,
         constraints,
         validation,
+        approvedTravelerIds: [],
         // Changing a constraint clears any prior approval; a proposal still
         // awaiting review stays in review.
         status: hadProposal ? "review" : "setup"
@@ -153,12 +162,20 @@ export function usePlanStore(): {
     [setProposal]
   );
 
-  const approveProposal = useCallback(() => {
+  const approveProposal = useCallback((travelerId: string) => {
     const current = stateRef.current;
-    if (!canApproveProposal(current)) {
+    if (!canApproveProposal(current, travelerId)) {
       throw new Error("Only a currently valid proposal awaiting review can be approved.");
     }
-    commit({ ...current, status: "approved" });
+    const approvedTravelerIds = [...current.approvedTravelerIds, travelerId];
+    commit({
+      ...current,
+      approvedTravelerIds,
+      status:
+        approvedTravelerIds.length === current.travelers.length
+          ? "approved"
+          : "review"
+    });
   }, [commit]);
 
   const rejectProposal = useCallback(() => {
@@ -166,7 +183,13 @@ export function usePlanStore(): {
     if (current.proposal === null || current.status === "locked") {
       throw new Error("There is no proposal to reject.");
     }
-    commit({ ...current, proposal: null, validation: null, status: "setup" });
+    commit({
+      ...current,
+      proposal: null,
+      validation: null,
+      approvedTravelerIds: [],
+      status: "setup"
+    });
   }, [commit]);
 
   const lockAllocation = useCallback(() => {
@@ -237,6 +260,21 @@ export function selectTripContext(state: PlanState) {
     pooledBudget: state.travelers.reduce((sum, t) => sum + t.contribution, 0),
     items: state.items,
     constraints: state.constraints,
+    planningRules: {
+      lodging: {
+        minimum: 1,
+        maximum: 1,
+        description: "Every complete allocation must include exactly one lodging item."
+      },
+      fairness: {
+        description: "Every traveler with stated preferences must have at least one included item."
+      },
+      approval: {
+        requiredTravelerIds: state.travelers.map((traveler) => traveler.id),
+        threshold: "unanimous",
+        description: "All traveler approvals must be recorded in the human UI before locking."
+      }
+    },
     status: state.status
   };
 }
@@ -245,6 +283,8 @@ export function selectAllocationStatus(state: PlanState) {
   return {
     status: state.status,
     proposal: state.proposal,
-    validation: state.validation
+    validation: state.validation,
+    approvedTravelerIds: state.approvedTravelerIds,
+    requiredTravelerIds: state.travelers.map((traveler) => traveler.id)
   };
 }

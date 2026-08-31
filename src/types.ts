@@ -12,6 +12,7 @@ export type Traveler = {
   readonly id: string;
   readonly name: string;
   readonly contribution: number;
+  readonly preferredItemIds: readonly string[];
 };
 
 export type TripConstraints = {
@@ -32,9 +33,12 @@ export type Proposal = {
 export type ConstraintViolationCode =
   | "over_cap"
   | "buffer_violated"
+  | "missing_lodging"
+  | "multiple_lodgings"
   | "missing_must_have"
   | "contains_veto"
-  | "unfair_preferences";
+  | "unfair_preferences"
+  | "unrepresented_traveler";
 
 export type ConstraintViolation = {
   code: ConstraintViolationCode;
@@ -54,7 +58,21 @@ export type FairnessSummary = {
   preferencesTotal: number;
   preferencesIncluded: number;
   coverage: number;
+  meetsSharedThreshold: boolean;
+  travelerBreakdown: TravelerFairnessSummary[];
+  allTravelersRepresented: boolean;
   meetsThreshold: boolean;
+};
+
+export type TravelerFairnessSummary = {
+  travelerId: string;
+  travelerName: string;
+  preferencesTotal: number;
+  preferencesIncluded: number;
+  includedItemIds: string[];
+  missingItemIds: string[];
+  coverage: number;
+  represented: boolean;
 };
 
 export type ValidationResult = {
@@ -85,6 +103,7 @@ export type PlanState = {
   // status is back to "setup" with no current proposal — the journey doc
   // requires explaining why revision is required, not just that none exists.
   proposalCount: number;
+  approvedTravelerIds: string[];
   trace: ToolTraceEntry[];
   registeredTools: string[];
 };

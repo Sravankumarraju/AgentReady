@@ -24,7 +24,8 @@ function buildSummaryText(
     "",
     `Total spent: $${validation.totals.itemsTotal} of $${validation.totals.pooledBudget}`,
     `Buffer preserved: $${validation.totals.remaining}`,
-    `Preferences honored: ${validation.fairness.preferencesIncluded}/${validation.fairness.preferencesTotal} (${Math.round(validation.fairness.coverage * 100)}%)`,
+    `Shared preferences honored: ${validation.fairness.preferencesIncluded}/${validation.fairness.preferencesTotal} (${Math.round(validation.fairness.coverage * 100)}%)`,
+    `Travelers represented: ${validation.fairness.travelerBreakdown.filter((traveler) => traveler.represented).length}/${validation.fairness.travelerBreakdown.length}`,
     "",
     `Agent rationale: ${proposal.rationale}`
   );
@@ -118,9 +119,9 @@ export function LockedTripSummary({
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
             <div className="text-xl font-semibold tabular-nums">
-              {Math.round(validation.fairness.coverage * 100)}%
+              {validation.fairness.travelerBreakdown.filter((traveler) => traveler.represented).length}/{validation.fairness.travelerBreakdown.length}
             </div>
-            <div className="text-[11px] text-white/65">preferences honored</div>
+            <div className="text-[11px] text-white/65">travelers represented</div>
           </div>
         </div>
       </div>

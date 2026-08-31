@@ -3,9 +3,24 @@ import type { Item, Traveler, TripConstraints } from "./types";
 export const FAIRNESS_MIN_COVERAGE = 0.5;
 
 export const DEMO_TRAVELERS: Traveler[] = [
-  { id: "maya", name: "Maya", contribution: 700 },
-  { id: "alex", name: "Alex", contribution: 550 },
-  { id: "sam", name: "Sam", contribution: 450 }
+  {
+    id: "maya",
+    name: "Maya",
+    contribution: 700,
+    preferredItemIds: ["act-spa", "food-tasting"]
+  },
+  {
+    id: "alex",
+    name: "Alex",
+    contribution: 550,
+    preferredItemIds: ["act-hike", "act-museum"]
+  },
+  {
+    id: "sam",
+    name: "Sam",
+    contribution: 450,
+    preferredItemIds: ["trans-bikes", "food-picnic"]
+  }
 ];
 
 export const DEMO_ITEMS: Item[] = [

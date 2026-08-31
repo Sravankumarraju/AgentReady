@@ -2,7 +2,13 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { usePlanStore } from "./usePlanStore";
 
-const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "food-tasting", "trans-bikes"];
+const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "act-museum", "trans-bikes"];
+
+function approveAllTravelers(actions: ReturnType<typeof usePlanStore>["actions"]) {
+  actions.approveProposal("maya");
+  actions.approveProposal("alex");
+  actions.approveProposal("sam");
+}
 
 describe("usePlanStore", () => {
   it("starts with no proposal in setup status", () => {
@@ -47,7 +53,7 @@ describe("usePlanStore", () => {
     const { result } = renderHook(() => usePlanStore());
     expect(() =>
       act(() => {
-        result.current.actions.approveProposal();
+        result.current.actions.approveProposal("maya");
       })
     ).toThrow(/currently valid/);
 
@@ -56,14 +62,21 @@ describe("usePlanStore", () => {
     });
     expect(() =>
       act(() => {
-        result.current.actions.approveProposal();
+        result.current.actions.approveProposal("maya");
       })
     ).toThrow(/currently valid/);
 
     act(() => {
       result.current.actions.rejectProposal();
       result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
-      result.current.actions.approveProposal();
+      result.current.actions.approveProposal("maya");
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.approvedTravelerIds).toEqual(["maya"]);
+
+    act(() => {
+      result.current.actions.approveProposal("alex");
+      result.current.actions.approveProposal("sam");
     });
     expect(result.current.state.status).toBe("approved");
   });
@@ -72,7 +85,7 @@ describe("usePlanStore", () => {
     const { result } = renderHook(() => usePlanStore());
     act(() => {
       result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
-      result.current.actions.approveProposal();
+      approveAllTravelers(result.current.actions);
     });
     expect(result.current.state.status).toBe("approved");
 
@@ -81,6 +94,7 @@ describe("usePlanStore", () => {
     });
     expect(result.current.state.status).toBe("review");
     expect(result.current.state.validation?.valid).toBe(false);
+    expect(result.current.state.approvedTravelerIds).toEqual([]);
   });
 
   it("clears the proposal entirely on reject, allowing a fresh proposal", () => {
@@ -110,7 +124,7 @@ describe("usePlanStore", () => {
     ).toThrow(/currently valid approved/);
 
     act(() => {
-      result.current.actions.approveProposal();
+      approveAllTravelers(result.current.actions);
       result.current.actions.lockAllocation();
     });
     expect(result.current.state.status).toBe("locked");
@@ -138,11 +152,36 @@ describe("usePlanStore", () => {
     expect(result.current.state.validation?.valid).toBe(true);
   });
 
+  it("clears partial traveler approvals when a proposal is revised", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "First valid idea.");
+      result.current.actions.approveProposal("maya");
+      result.current.actions.reviseAllocation(VALID_ITEM_IDS, "Revised idea.");
+    });
+    expect(result.current.state.status).toBe("review");
+    expect(result.current.state.approvedTravelerIds).toEqual([]);
+  });
+
+  it("rejects duplicate or unknown traveler approvals", () => {
+    const { result } = renderHook(() => usePlanStore());
+    act(() => {
+      result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
+      result.current.actions.approveProposal("maya");
+    });
+    expect(() =>
+      act(() => result.current.actions.approveProposal("maya"))
+    ).toThrow(/currently valid/);
+    expect(() =>
+      act(() => result.current.actions.approveProposal("unknown"))
+    ).toThrow(/currently valid/);
+  });
+
   it("resets a locked plan into a clean preset-ready setup state", () => {
     const { result } = renderHook(() => usePlanStore());
     act(() => {
       result.current.actions.proposeAllocation(VALID_ITEM_IDS, "Valid.");
-      result.current.actions.approveProposal();
+      approveAllTravelers(result.current.actions);
       result.current.actions.lockAllocation();
       result.current.actions.resetPlan({
         buffer: 400,

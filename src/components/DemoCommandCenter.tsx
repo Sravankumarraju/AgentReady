@@ -13,7 +13,7 @@ import type { PlanStatus } from "../types";
 const STEPS: Array<{ status: PlanStatus; label: string }> = [
   { status: "setup", label: "Set constraints" },
   { status: "review", label: "Review proposal" },
-  { status: "approved", label: "Human approved" },
+  { status: "approved", label: "Group approved" },
   { status: "locked", label: "Plan locked" }
 ];
 
@@ -191,7 +191,7 @@ export function DemoCommandCenter({
                 <div>
                   <p className="text-xs font-medium text-kumo-default">No agent handy?</p>
                   <p className="text-[11px] text-kumo-subtle">
-                    Watch the exact same tool calls run on a script, end to end.
+                    Replay the agent calls, pausing for your group&apos;s approvals.
                   </p>
                 </div>
                 <Button
@@ -219,7 +219,7 @@ export function DemoCommandCenter({
         <div className="flex items-center gap-2 border-t border-[var(--splittrip-line)] bg-[color-mix(in_srgb,var(--splittrip-coral)_10%,transparent)] px-5 py-2.5 sm:px-6">
           <Badge variant="warning">SIMULATED — NO LIVE AGENT</Badge>
           <span className="text-[11px] text-kumo-subtle">
-            Every step below is the real code a live WebMCP agent would run.
+            Agent steps use the real app actions; approval always comes from you.
           </span>
         </div>
       )}

@@ -68,7 +68,40 @@ export function refinedStrategy(
   const preferred = candidates.filter((item) => constraints.preferredItemIds.includes(item.id));
   const others = candidates.filter((item) => !constraints.preferredItemIds.includes(item.id));
 
+  if (!picked.some((item) => item.category === "lodging")) {
+    const lodging = [...preferred, ...others].find(
+      (item) => item.category === "lodging" && total + item.price <= spendable
+    );
+    if (lodging) {
+      picked.push(lodging);
+      pickedIds.add(lodging.id);
+      total += lodging.price;
+    }
+  }
+
+  for (const traveler of travelers) {
+    if (traveler.preferredItemIds.some((id) => pickedIds.has(id))) continue;
+    const representative = candidates
+      .filter(
+        (item) =>
+          traveler.preferredItemIds.includes(item.id) &&
+          !pickedIds.has(item.id) &&
+          (item.category !== "lodging" ||
+            !picked.some((pickedItem) => pickedItem.category === "lodging"))
+      )
+      .sort((a, b) => a.price - b.price)[0];
+    if (representative && total + representative.price <= spendable) {
+      picked.push(representative);
+      pickedIds.add(representative.id);
+      total += representative.price;
+    }
+  }
+
   for (const item of [...preferred, ...others]) {
+    if (pickedIds.has(item.id)) continue;
+    if (item.category === "lodging" && picked.some((pickedItem) => pickedItem.category === "lodging")) {
+      continue;
+    }
     if (total + item.price <= spendable) {
       picked.push(item);
       pickedIds.add(item.id);
@@ -79,7 +112,7 @@ export function refinedStrategy(
   return {
     itemIds: picked.map((item) => item.id),
     rationale:
-      "Included every must-have, excluded vetoed items and tags, and filled the buffer-protected remaining budget prioritizing stated preferences."
+      "Included every must-have, represented each traveler's preferences, excluded vetoed items and tags, and used the buffer-protected budget for shared preferences and compatible extras."
   };
 }
 
@@ -108,10 +141,49 @@ export function correctionStrategy(
     }
   }
 
+  const requiredLodging = picked.find(
+    (item) => item.category === "lodging" && constraints.mustHaveItemIds.includes(item.id)
+  );
+  const eligibleLodgings = items
+    .filter((item) => item.category === "lodging" && !isItemVetoed(item, constraints))
+    .sort((a, b) => a.price - b.price);
+  const selectedLodging =
+    requiredLodging ??
+    eligibleLodgings[0];
+  picked = picked.filter(
+    (item) => item.category !== "lodging" || item.id === selectedLodging?.id
+  );
+  if (selectedLodging && !picked.some((item) => item.id === selectedLodging.id)) {
+    picked.push(selectedLodging);
+  }
+
   const mustHaveIds = new Set(constraints.mustHaveItemIds);
+  const protectedIds = new Set(mustHaveIds);
+  for (const traveler of travelers) {
+    let representative = picked
+      .filter((item) => traveler.preferredItemIds.includes(item.id))
+      .sort((a, b) => a.price - b.price)[0];
+    if (!representative) {
+      representative = items
+        .filter(
+          (item) =>
+            traveler.preferredItemIds.includes(item.id) &&
+            !isItemVetoed(item, constraints) &&
+            (item.category !== "lodging" ||
+              !picked.some((pickedItem) => pickedItem.category === "lodging"))
+        )
+        .sort((a, b) => a.price - b.price)[0];
+      if (representative) picked.push(representative);
+    }
+    if (representative) protectedIds.add(representative.id);
+  }
   const trimmable = picked
-    .filter((item) => !mustHaveIds.has(item.id))
-    .sort((a, b) => b.price - a.price);
+    .filter((item) => !protectedIds.has(item.id))
+    .sort((a, b) => {
+      if (a.category === "lodging" && b.category !== "lodging") return 1;
+      if (a.category !== "lodging" && b.category === "lodging") return -1;
+      return b.price - a.price;
+    });
 
   let total = picked.reduce((sum, item) => sum + item.price, 0);
   for (const item of trimmable) {
@@ -123,6 +195,6 @@ export function correctionStrategy(
   return {
     itemIds: picked.map((item) => item.id),
     rationale:
-      "Revised: removed vetoed items and trimmed the most expensive non-required items to fit the protected buffer."
+      "Revised: kept exactly one lodging and one preference per traveler, removed vetoed items, and trimmed optional items to fit the protected buffer."
   };
 }

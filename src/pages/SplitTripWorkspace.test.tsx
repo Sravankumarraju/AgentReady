@@ -11,6 +11,9 @@ describe("SplitTripWorkspace", () => {
     expect(screen.getByText("Sam")).toBeInTheDocument();
     expect(screen.getAllByText(/pooled budget/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText("$1,700").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Hot Springs Spa Day · Farm-to-Table Tasting Menu/)).toBeInTheDocument();
+    expect(screen.getByText(/Guided Sunrise Hike · Local History Museum/)).toBeInTheDocument();
+    expect(screen.getByText(/Mountain Bike Rentals · Trailhead Picnic Basket/)).toBeInTheDocument();
   });
 
   it("explains how to enable WebMCP when the API is unavailable", () => {
@@ -124,7 +127,7 @@ describe("SplitTripWorkspace", () => {
       vi.useRealTimers();
     });
 
-    it("plays through propose, approve, and lock without a real agent, ending on the locked summary", async () => {
+    it("pauses for a real approval click before the simulated agent locks", async () => {
       render(<Toasty><SplitTripWorkspace /></Toasty>);
 
       expect(screen.getByText("No agent handy?")).toBeInTheDocument();
@@ -137,6 +140,21 @@ describe("SplitTripWorkspace", () => {
         screen.queryByRole("button", { name: /watch a simulated run/i })
       ).not.toBeInTheDocument();
 
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(
+        screen.getByText("Waiting for your group: record all three approvals or reject the plan.")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Awaiting group review")).toBeInTheDocument();
+      expect(screen.queryByText("Everyone agreed. It's official.")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Record Maya's approval" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record Alex's approval" }));
+      expect(screen.getByText("2 / 3 approved")).toBeInTheDocument();
+      expect(screen.queryByText("Everyone agreed. It's official.")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Record Sam's approval" }));
       await act(async () => {
         await vi.runAllTimersAsync();
       });

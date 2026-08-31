@@ -6,7 +6,7 @@ Use page-level composition under `src/pages/` and reusable planner UI under `src
 
 ## Nav / access-control pattern
 
-The MVP has one public route and no role gating. Finalization still requires a distinct human approval control. Source: `CONTEXT.md`.
+The MVP has one public route and no role gating. Finalization requires every named demo-traveler approval control, with no claim of authenticated identity. Source: `CONTEXT.md`.
 
 ## Cross-page / state handoff
 

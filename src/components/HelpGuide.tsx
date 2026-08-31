@@ -39,7 +39,7 @@ const STAGES: Stage[] = [
     title: "2 — Review",
     summary: "A proposal exists. It may or may not satisfy every hard constraint.",
     actors: [
-      { who: "human", text: "Reads the proposal, rationale, and any violations. Clicks Approve or Reject." },
+      { who: "human", text: "Reviews named fairness, then records each traveler's approval or rejects the plan." },
       { who: "agent", text: "Can replace the whole proposal — but cannot lock anything. That tool doesn't exist yet." }
     ],
     tools: ["get_trip_context", "get_allocation_status", "revise_allocation"]
@@ -47,9 +47,9 @@ const STAGES: Stage[] = [
   {
     status: "approved",
     title: "3 — Approved",
-    summary: "The human clicked Approve on a currently valid proposal.",
+    summary: "Every traveler approval was recorded on a currently valid proposal.",
     actors: [
-      { who: "human", text: "Can still reject, or edit a constraint — either one clears the approval instantly." },
+      { who: "human", text: "Can still reject or edit a constraint — either one clears every recorded approval instantly." },
       { who: "agent", text: "lock_allocation now exists to call. It didn't a moment ago, and nothing the agent said made that happen." }
     ],
     tools: ["get_trip_context", "get_allocation_status", "revise_allocation", "lock_allocation"]
@@ -71,7 +71,7 @@ const TOOL_REFERENCE: Array<{ name: string; when: string; does: string }> = [
   { name: "get_allocation_status", when: "Always", does: "Read the current proposal, its validation, and status." },
   { name: "propose_allocation", when: "No proposal exists yet", does: "Submit a first complete allocation." },
   { name: "revise_allocation", when: "A proposal exists and isn't locked", does: "Replace the allocation entirely." },
-  { name: "lock_allocation", when: "A human has clicked Approve", does: "Finalize — the only tool a human's own click unlocks." }
+  { name: "lock_allocation", when: "Every traveler approved", does: "Finalize — only the group's human clicks unlock it." }
 ];
 
 function ActorRow({ actor }: { actor: StageActor }) {
@@ -133,7 +133,7 @@ export function HelpGuide() {
               </Dialog.Title>
               <Dialog.Description className="mt-1 max-w-xl text-sm text-kumo-subtle">
                 One rule underneath everything below: an agent can propose and revise, but only a
-                human&apos;s own click can ever grant permission to finalize.
+                group&apos;s recorded approvals can ever grant permission to finalize.
               </Dialog.Description>
             </div>
             <Dialog.Close
@@ -192,8 +192,8 @@ export function HelpGuide() {
                   lock_allocation
                 </code>{" "}
                 isn&apos;t hidden behind a permission check the agent could argue its way past — it
-                simply doesn&apos;t exist as a callable tool until a human clicks Approve, and stops
-                existing again the moment that approval is rejected or a constraint changes. There is
+                simply doesn&apos;t exist as a callable tool until every traveler approval is recorded, and stops
+                existing again the moment the plan is rejected or a constraint changes. There is
                 no server in between to route around. Watch it happen live in the tool inspector below.
               </p>
             </div>
@@ -231,8 +231,8 @@ export function HelpGuide() {
               <p className="text-xs leading-5 text-kumo-default">
                 No WebMCP-capable browser handy? Click{" "}
                 <strong>&ldquo;Watch a simulated run&rdquo;</strong> above the trip presets — it plays
-                the whole loop above in about eight seconds, using the exact same code a live agent
-                would run. Have a real agent connected instead? Click{" "}
+                the whole loop above using the same agent-facing actions, pausing for all three
+                human approval controls. Have a real agent connected instead? Click{" "}
                 <strong>&ldquo;Copy prompt&rdquo;</strong> on any trip mood and paste it in.
               </p>
             </div>

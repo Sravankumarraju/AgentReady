@@ -99,6 +99,9 @@ export function ConstraintsEditor({
           <p className="mt-0.5 text-xs text-kumo-subtle">
             Set the non-negotiables. Your agent handles the trade-offs.
           </p>
+          <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-300">
+            Every complete plan must include exactly one lodging.
+          </p>
         </div>
       </div>
 
@@ -150,13 +153,13 @@ export function ConstraintsEditor({
         </ConstraintSection>
 
         <ConstraintSection
-          title="Preferences"
-          summary={`${constraints.preferredItemIds.length} selected · target ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% coverage`}
+          title="Shared preferences"
+          summary={`${constraints.preferredItemIds.length} selected · group target ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% coverage`}
         >
           <ItemCheckboxGroup
             items={items}
-            legend="Preferences"
-            description={`Nice-to-haves. A fair allocation should include at least ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% of these.`}
+            legend="Shared preferences"
+            description={`Group nice-to-haves. A fair allocation should include at least ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% of these, plus one preference per traveler.`}
             value={constraints.preferredItemIds}
             onValueChange={(preferredItemIds) => onChange({ preferredItemIds })}
             disabled={disabled}

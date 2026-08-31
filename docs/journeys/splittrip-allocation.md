@@ -2,17 +2,17 @@
 
 ## What this journey accomplishes
 
-A human and an agent turn a group's fixed contributions, preferences, must-haves, vetoes, and budget buffer into a valid allocation the human explicitly approves and the agent then locks.
+Humans and an agent turn fixed contributions, individual/shared preferences, must-haves, vetoes, and a budget buffer into a valid allocation the group unanimously approves and the agent then locks.
 
 ## Steps
 
 | # | Screen/state | Trigger to next | Data carried forward |
 |---|---|---|---|
-| 1 | Setup workspace with three travelers and candidate items | Human edits constraints or asks the agent to plan | Contributions, pooled cap, buffer, must-haves, preferences, vetoes, items |
+| 1 | Setup workspace with three travelers and candidate items | Human edits constraints or asks the agent to plan | Contributions, traveler preferences, pooled cap, buffer, must-haves, shared preferences, vetoes, items |
 | 2 | Agent planning / proposal | Agent calls `get_trip_context`, then `propose_allocation` | Proposed item IDs, reasoning, validation results |
-| 3 | Human review | Human approves, rejects, or changes a constraint | Current proposal plus explicit human decision |
+| 3 | Group review | Humans record each traveler’s approval, reject, or change a constraint | Current proposal, per-traveler fairness, and named approval progress |
 | 4 | Revision required | Agent calls `revise_allocation` | Replacement item IDs, reasoning, validation results |
-| 5 | Approved and valid | Human clicks Approve; `lock_allocation` becomes registered | Approval state and valid allocation |
+| 5 | Unanimously approved and valid | The final traveler approval is recorded; `lock_allocation` becomes registered | Three named approvals and valid allocation |
 | 6 | Locked | Agent calls `lock_allocation` | Immutable final allocation and final totals |
 
 ## Scenarios
@@ -23,8 +23,12 @@ Given the workspace contains three travelers, candidate items, a pooled cap, a b
 When the agent reads the trip context and proposes an allocation satisfying every hard constraint
 Then the proposal and rationale appear visibly, the budget and fairness summaries update, and the plan enters human review
 
-Given a valid proposal is in human review
-When the human clicks Approve
+Given a valid proposal is in group review
+When fewer than all travelers have recorded approval
+Then the plan remains in review and `lock_allocation` stays unavailable
+
+Given a valid proposal is in group review
+When the final traveler’s approval is recorded
 Then the plan status becomes approved and `lock_allocation` becomes available
 
 Given a valid plan is approved
@@ -49,13 +53,13 @@ Then the action returns structured constraint violations, no approval is granted
 
 ### Scenario: Prevent premature lock
 
-Given a proposal is valid but has not been approved by the human
+Given a proposal is valid but does not have every traveler approval
 When the agent inspects available tools
 Then `lock_allocation` is absent
 
-Given the human rejects an approved proposal or changes a hard constraint before lock
+Given a human rejects an approved proposal or changes a hard constraint before lock
 When the state changes
-Then `lock_allocation` is immediately unregistered
+Then every traveler approval is cleared and `lock_allocation` is immediately unregistered
 
 ### Scenario: WebMCP is unavailable
 
@@ -66,6 +70,7 @@ Then the human planning UI remains usable and a clear compatibility notice expla
 ## Referenced by
 
 - SplitTrip MVP (owner-provided challenge build plan)
+- Traveler fairness and group consent (owner-requested winning-readiness task, 2026-08-31)
 
 ## Open questions
 

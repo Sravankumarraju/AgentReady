@@ -14,8 +14,8 @@ sections. Show your cursor deliberately — click things, don't just narrate ove
 
 Say the elevator pitch verbatim, it's already tuned to ~140 characters:
 
-> "An agent proposes a fair group-trip budget split through five reactive WebMCP tools — a human's
-> click is the only thing that can ever finalize it."
+> "An agent proposes a fair group-trip budget split through five reactive WebMCP tools — every
+> traveler gets represented, and unanimous human consent is the only way to finalize it."
 
 Cut immediately to the live app (`https://splittrip.splittrip.workers.dev`) already loaded, showing
 the three travelers and the catalog. Don't linger — this is scene-setting, not the demo.
@@ -26,7 +26,7 @@ Show the constraints panel (buffer slider, must-haves, vetoes). One sentence:
 
 > "Three travelers, one pooled budget, one person setting the actual rules — a spending buffer,
 > must-haves, vetoes. Normally this is fifteen messages in a group chat. Here, an agent does the
-> arithmetic and a human keeps the one decision that matters."
+> arithmetic while the group keeps the decision that matters."
 
 ## 0:35–1:20 — The loop, live (the core of the video)
 
@@ -44,13 +44,14 @@ and if you use the fallback, say so on camera, don't let it pass as a live agent
    proposal is already clean, this is the one place worth forcing a bad constraint (e.g. drop the
    buffer to $0 or veto a must-have item) just to prove `revise_allocation` actually replaces the
    whole plan and the human can send it back.
-4. **Approve it.** Say the load-bearing line clearly, this is the whole thesis of the project:
-   > "Watch the tool inspector — `lock_allocation` doesn't exist yet. It only appears the instant
-   > I click Approve. Nothing the agent says can make that happen early."
+4. **Approve it as a group.** Record Maya and Alex first and show that `lock_allocation` is still
+   absent at 2/3. Then record Sam. Say the load-bearing line clearly:
+   > "Watch the tool inspector — `lock_allocation` is still absent at two approvals. It only
+   > appears when the group reaches three out of three. Nothing the agent says can make that happen early."
 5. Point at (or zoom into) the `ToolInspector` panel and the toast that fires
-   ("🔓 `lock_allocation` is now available") at the exact moment you click Approve.
+   ("🔓 `lock_allocation` is now available") at the exact moment the third approval is recorded.
 6. Let the agent call `lock_allocation`. Show the locked summary screen — total spent, buffer
-   preserved, preference coverage, the agent's rationale as a pull-quote.
+   preserved, three-of-three traveler representation, and the agent's rationale as a pull-quote.
 
 ## 1:20–1:45 — Why this is architecture, not a UI convention
 
@@ -68,12 +69,12 @@ Optional: flash the test file showing the stale-tool-reference-after-rejection t
 Show the evaluation panel. Read the numbers straight, they don't need embellishment:
 
 > "A built-in evaluation harness compares a constraint-blind agent against the shipped
-> constraint-aware one, scored by the app's own validator: 53% success and 33 violations,
+> constraint-aware one, scored by the app's own validator: 60% success and 52 violations,
 > versus 100% success and zero violations."
 
 ## 2:05–2:20 — Close
 
-> "SplitTrip: an agent that can act on a plan, and a human who's the only one who can ever finalize
+> "SplitTrip: an agent that can act on a plan, and a represented, unanimous group that alone can finalize
 > it. Built with React, WebMCP, and Cloudflare Workers — repo and live demo linked below."
 
 Show the URL on screen for the last 2 seconds so it's readable on a paused frame.

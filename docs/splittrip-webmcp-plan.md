@@ -7,25 +7,25 @@ SplitTrip turns a group's contributions, must-haves, preferences, and vetoes int
 ## MVP scope
 
 - One public responsive planning workspace.
-- Three fixed demo travelers with fixed contributions.
+- Three fixed demo travelers with fixed contributions and individual preferences.
 - Editable buffer, must-haves, preferences, and vetoes.
 - Priced, tagged candidate lodging, activities, food, and transport.
-- Deterministic cap, buffer, must-have, veto, and fairness validation.
+- Deterministic cap, buffer, must-have, veto, shared-preference, and per-traveler representation validation.
 - Visible proposal, rationale, violations, tool trace, and registered-tool inspector.
-- Explicit human approval before final lock.
+- Explicit unanimous demo-traveler approval before final lock.
 - Compact recorded-evaluation comparison as supporting technical evidence.
 
 ## WebMCP tools
 
 | Tool | Purpose | Availability |
 |---|---|---|
-| `get_trip_context` | Return authoritative participants, contributions, constraints, items, buffer, and current state | Always |
-| `get_allocation_status` | Return proposal, totals, validation, approval, and lock state | Always |
+| `get_trip_context` | Return participants, their preferences, contributions, constraints, planning rules, items, buffer, and state | Always |
+| `get_allocation_status` | Return proposal, per-traveler fairness, named approval progress, and lock state | Always |
 | `propose_allocation` | Submit a complete initial set of item IDs and rationale | No proposal exists or prior proposal was cleared |
 | `revise_allocation` | Replace the complete proposed item set and rationale | Proposal exists and is not locked |
-| `lock_allocation` | Finalize the currently valid allocation | Only after explicit human approval |
+| `lock_allocation` | Finalize the currently valid allocation | Only after unanimous traveler approval |
 
-`lock_allocation` does not depend on a non-standard confirmation annotation. The human approval button changes application state; tool registration follows that state.
+`lock_allocation` does not depend on a non-standard confirmation annotation. Three human approval controls change application state; tool registration follows that state. These controls are a transparent demo checklist, not authenticated identity verification.
 
 ## Demo story
 
@@ -34,7 +34,7 @@ SplitTrip turns a group's contributions, must-haves, preferences, and vetoes int
 3. Agent reads context and proposes a plan; cards, totals, fairness, and trace update visibly.
 4. Human rejects an expensive activity or changes a constraint; the lock tool remains unavailable.
 5. Agent revises the complete allocation.
-6. Human approves; the lock tool appears live.
+6. Record Maya, Alex, and Sam’s approvals; the lock tool remains absent at 2/3 and appears live at 3/3.
 7. Agent locks the plan.
 8. Show concise recorded baseline/refined evaluation evidence.
 

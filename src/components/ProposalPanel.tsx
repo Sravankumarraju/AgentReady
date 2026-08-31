@@ -1,11 +1,11 @@
 import { Badge, Button, Surface, Text } from "@cloudflare/kumo";
 import { CheckIcon, LockIcon, XIcon } from "@phosphor-icons/react";
-import type { Item, PlanStatus, Proposal } from "../types";
+import type { Item, PlanStatus, Proposal, Traveler } from "../types";
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
   setup: "No proposal",
-  review: "Awaiting human review",
-  approved: "Approved — waiting to lock",
+  review: "Awaiting group review",
+  approved: "Group approved — waiting to lock",
   locked: "Locked"
 };
 
@@ -19,6 +19,8 @@ const STATUS_BADGE: Record<PlanStatus, "neutral" | "warning" | "success" | "info
 export function ProposalPanel({
   proposal,
   items,
+  travelers,
+  approvedTravelerIds,
   status,
   canApprove,
   onApprove,
@@ -26,9 +28,11 @@ export function ProposalPanel({
 }: {
   proposal: Proposal | null;
   items: Item[];
+  travelers: Traveler[];
+  approvedTravelerIds: string[];
   status: PlanStatus;
   canApprove: boolean;
-  onApprove: () => void;
+  onApprove: (travelerId: string) => void;
   onReject: () => void;
 }) {
   if (!proposal) {
@@ -38,6 +42,7 @@ export function ProposalPanel({
   const proposedItems = proposal.itemIds
     .map((id) => items.find((item) => item.id === id))
     .filter((item): item is Item => Boolean(item));
+  const approvalCount = approvedTravelerIds.length;
 
   return (
     <Surface className="splittrip-card-strong space-y-4 rounded-3xl p-5">
@@ -75,23 +80,46 @@ export function ProposalPanel({
           <Text size="sm">This allocation is final and cannot change.</Text>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!canApprove}
-            onClick={onApprove}
-            icon={<CheckIcon size={16} weight="bold" />}
-          >
-            Approve
-          </Button>
+        <div className="space-y-3">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <Text size="sm" bold>Group consent</Text>
+              <Text size="xs" variant="secondary">
+                {approvalCount} / {travelers.length} approved
+              </Text>
+            </div>
+            <p className="mt-1 text-[11px] leading-4 text-kumo-subtle">
+              Demo consent record only — traveler identity is not authenticated.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {travelers.map((traveler) => {
+              const approved = approvedTravelerIds.includes(traveler.id);
+              return (
+                <li key={traveler.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--splittrip-line)] px-3 py-2">
+                  <Text size="sm">{traveler.name}</Text>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={approved ? "secondary" : "primary"}
+                    disabled={!canApprove || approved}
+                    onClick={() => onApprove(traveler.id)}
+                    icon={<CheckIcon size={14} weight="bold" />}
+                  >
+                    {approved ? "Approved" : `Record ${traveler.name}'s approval`}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
           <Button
             type="button"
             variant="secondary-destructive"
             onClick={onReject}
             icon={<XIcon size={16} weight="bold" />}
+            className="w-full"
           >
-            Reject
+            Reject plan
           </Button>
         </div>
       )}

@@ -46,7 +46,7 @@ describe("computeTotals", () => {
 
 describe("computeFairness", () => {
   it("treats zero stated preferences as fully satisfied", () => {
-    const fairness = computeFairness(baseConstraints, []);
+    const fairness = computeFairness([], baseConstraints, []);
     expect(fairness.coverage).toBe(1);
     expect(fairness.meetsThreshold).toBe(true);
   });
@@ -56,8 +56,36 @@ describe("computeFairness", () => {
       ...baseConstraints,
       preferredItemIds: ["act-spa", "food-tasting"]
     };
-    expect(computeFairness(constraints, ["act-spa"]).meetsThreshold).toBe(true);
-    expect(computeFairness(constraints, []).meetsThreshold).toBe(false);
+    expect(computeFairness([], constraints, ["act-spa"]).meetsSharedThreshold).toBe(true);
+    expect(computeFairness([], constraints, []).meetsSharedThreshold).toBe(false);
+  });
+
+  it("reports representation separately for every traveler", () => {
+    const fairness = computeFairness(DEMO_TRAVELERS, baseConstraints, [
+      "act-spa",
+      "act-museum",
+      "trans-bikes"
+    ]);
+    expect(fairness.allTravelersRepresented).toBe(true);
+    expect(fairness.travelerBreakdown).toEqual([
+      expect.objectContaining({ travelerName: "Maya", represented: true }),
+      expect.objectContaining({ travelerName: "Alex", represented: true }),
+      expect.objectContaining({ travelerName: "Sam", represented: true })
+    ]);
+  });
+
+  it("treats a traveler with no stated preferences as represented", () => {
+    const fairness = computeFairness(
+      [{ id: "guest", name: "Guest", contribution: 0, preferredItemIds: [] }],
+      baseConstraints,
+      []
+    );
+    expect(fairness.travelerBreakdown[0]).toMatchObject({
+      preferencesTotal: 0,
+      preferencesIncluded: 0,
+      coverage: 1,
+      represented: true
+    });
   });
 });
 
@@ -66,11 +94,45 @@ describe("validateAllocation", () => {
     const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, DEFAULT_CONSTRAINTS, [
       "lodge-cabin",
       "act-spa",
-      "food-tasting",
+      "act-museum",
       "trans-bikes"
     ]);
     expect(result.valid).toBe(true);
     expect(result.violations).toEqual([]);
+  });
+
+  it("names a traveler whose preferences are not represented", () => {
+    const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "act-spa",
+      "act-museum"
+    ]);
+    expect(result.violations).toContainEqual(
+      expect.objectContaining({
+        code: "unrepresented_traveler",
+        message: expect.stringContaining("Sam")
+      })
+    );
+  });
+
+  it("requires exactly one lodging", () => {
+    const missing = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "act-hike"
+    ]);
+    expect(missing.violations).toContainEqual(
+      expect.objectContaining({ code: "missing_lodging", itemIds: [] })
+    );
+
+    const multiple = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, baseConstraints, [
+      "lodge-cabin",
+      "lodge-hostel"
+    ]);
+    expect(multiple.violations).toContainEqual(
+      expect.objectContaining({
+        code: "multiple_lodgings",
+        itemIds: ["lodge-cabin", "lodge-hostel"]
+      })
+    );
   });
 
   it("flags an allocation that exceeds the pooled budget as over_cap", () => {
@@ -101,12 +163,12 @@ describe("validateAllocation", () => {
       "act-hike"
     ]);
     expect(result.valid).toBe(false);
-    expect(result.violations).toEqual([
+    expect(result.violations).toContainEqual(
       expect.objectContaining({
         code: "missing_must_have",
         itemIds: ["lodge-cabin"]
       })
-    ]);
+    );
   });
 
   it("flags an item vetoed by ID", () => {
@@ -122,12 +184,12 @@ describe("validateAllocation", () => {
     const result = validateAllocation(DEMO_TRAVELERS, DEMO_ITEMS, constraints, [
       "act-whitewater"
     ]);
-    expect(result.violations).toEqual([
+    expect(result.violations).toContainEqual(
       expect.objectContaining({
         code: "contains_veto",
         itemIds: ["act-whitewater"]
       })
-    ]);
+    );
   });
 
   it("flags insufficient preference coverage as unfair_preferences", () => {

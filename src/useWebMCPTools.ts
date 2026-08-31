@@ -38,7 +38,7 @@ function buildTools(
     tools.push({
       name: "get_trip_context",
       description:
-        "Return the authoritative travelers, contributions, pooled budget, constraints, and item catalog.",
+        "Return the authoritative travelers and their preferences, contributions, pooled budget, constraints, fairness/approval planning rules, and item catalog.",
       inputSchema: toolInputSchemas.getTripContext,
       annotations: { readOnlyHint: true, untrustedContentHint: false },
       async execute() {
@@ -53,7 +53,7 @@ function buildTools(
     tools.push({
       name: "get_allocation_status",
       description:
-        "Return the current proposal, its validation result, and the plan's approval/lock status.",
+        "Return the current proposal, per-traveler fairness validation, named approval progress, and lock status.",
       inputSchema: toolInputSchemas.getAllocationStatus,
       annotations: { readOnlyHint: true, untrustedContentHint: false },
       async execute() {
@@ -68,7 +68,7 @@ function buildTools(
     tools.push({
       name: "propose_allocation",
       description:
-        "Submit a complete initial set of catalog item IDs and a rationale. Only available when no proposal exists.",
+        "Submit a complete initial set of catalog item IDs and a rationale. The set must include exactly one lodging. Only available when no proposal exists.",
       inputSchema: toolInputSchemas.proposeAllocation,
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       async execute(args) {
@@ -99,7 +99,7 @@ function buildTools(
     tools.push({
       name: "revise_allocation",
       description:
-        "Replace the complete proposed item set and rationale. Available whenever a proposal exists and is not locked.",
+        "Replace the complete proposed item set and rationale. The set must include exactly one lodging. Available whenever a proposal exists and is not locked.",
       inputSchema: toolInputSchemas.reviseAllocation,
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       async execute(args) {
@@ -130,7 +130,7 @@ function buildTools(
     tools.push({
       name: "lock_allocation",
       description:
-        "Finalize the currently valid, human-approved allocation. Only available after explicit human approval.",
+        "Finalize the currently valid allocation. Only available after every required traveler approval is recorded in the human UI.",
       inputSchema: toolInputSchemas.lockAllocation,
       annotations: { readOnlyHint: false, untrustedContentHint: false },
       async execute() {

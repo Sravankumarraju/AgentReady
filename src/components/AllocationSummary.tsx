@@ -1,16 +1,18 @@
 import { Banner, Meter, Surface, Text } from "@cloudflare/kumo";
-import { CheckCircleIcon, InfoIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import type { PlanStatus, ValidationResult } from "../types";
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon, XCircleIcon } from "@phosphor-icons/react";
+import type { Item, PlanStatus, ValidationResult } from "../types";
 
 export function AllocationSummary({
   pooledBudget,
   buffer,
+  items,
   validation,
   status,
   proposalCount
 }: {
   pooledBudget: number;
   buffer: number;
+  items: Item[];
   validation: ValidationResult | null;
   status: PlanStatus;
   proposalCount: number;
@@ -37,10 +39,45 @@ export function AllocationSummary({
       {validation && (
         <>
           <Meter
-            label="Preference coverage"
+            label="Shared preference coverage"
             value={Math.round(validation.fairness.coverage * 100)}
             customValue={`${validation.fairness.preferencesIncluded} / ${validation.fairness.preferencesTotal} preferences`}
           />
+
+          <div className="rounded-2xl border border-[var(--splittrip-line)] p-3">
+            <Text size="xs" variant="secondary" bold>Traveler representation</Text>
+            <ul className="mt-2 space-y-1.5">
+              {validation.fairness.travelerBreakdown.map((traveler) => (
+                <li key={traveler.travelerId} className="rounded-xl bg-kumo-elevated px-2.5 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-kumo-default">
+                      {traveler.represented ? (
+                        <CheckCircleIcon size={14} weight="fill" className="text-emerald-600" />
+                      ) : (
+                        <XCircleIcon size={14} weight="fill" className="text-kumo-danger" />
+                      )}
+                      {traveler.travelerName}
+                    </span>
+                    <span className="text-kumo-subtle">
+                      {traveler.preferencesIncluded}/{traveler.preferencesTotal} included
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-4 text-kumo-subtle">
+                    Included: {traveler.includedItemIds
+                      .map((id) => items.find((item) => item.id === id)?.name ?? id)
+                      .join(" · ") || "None"}
+                  </p>
+                  {traveler.missingItemIds.length > 0 && (
+                    <p className="mt-0.5 text-[11px] leading-4 text-kumo-subtle">
+                      Not included: {traveler.missingItemIds
+                        .map((id) => items.find((item) => item.id === id)?.name ?? id)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
 
           {validation.violations.length > 0 ? (
             <div className="space-y-2">

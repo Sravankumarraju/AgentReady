@@ -61,6 +61,7 @@ export function computeTotals(
 }
 
 export function computeFairness(
+  travelers: Traveler[],
   constraints: TripConstraints,
   itemIds: string[]
 ): FairnessSummary {
@@ -70,11 +71,43 @@ export function computeFairness(
   ).length;
   const coverage =
     preferencesTotal === 0 ? 1 : preferencesIncluded / preferencesTotal;
+  const meetsSharedThreshold = coverage >= FAIRNESS_MIN_COVERAGE;
+  const travelerBreakdown = travelers.map((traveler) => {
+    const travelerPreferencesTotal = traveler.preferredItemIds.length;
+    const includedItemIds = traveler.preferredItemIds.filter((id) =>
+      itemIds.includes(id)
+    );
+    const missingItemIds = traveler.preferredItemIds.filter(
+      (id) => !itemIds.includes(id)
+    );
+    const travelerPreferencesIncluded = includedItemIds.length;
+    const travelerCoverage =
+      travelerPreferencesTotal === 0
+        ? 1
+        : travelerPreferencesIncluded / travelerPreferencesTotal;
+    return {
+      travelerId: traveler.id,
+      travelerName: traveler.name,
+      preferencesTotal: travelerPreferencesTotal,
+      preferencesIncluded: travelerPreferencesIncluded,
+      includedItemIds: [...includedItemIds],
+      missingItemIds: [...missingItemIds],
+      coverage: travelerCoverage,
+      represented:
+        travelerPreferencesTotal === 0 || travelerPreferencesIncluded > 0
+    };
+  });
+  const allTravelersRepresented = travelerBreakdown.every(
+    (traveler) => traveler.represented
+  );
   return {
     preferencesTotal,
     preferencesIncluded,
     coverage,
-    meetsThreshold: coverage >= FAIRNESS_MIN_COVERAGE
+    meetsSharedThreshold,
+    travelerBreakdown,
+    allTravelersRepresented,
+    meetsThreshold: meetsSharedThreshold && allTravelersRepresented
   };
 }
 
@@ -86,7 +119,7 @@ export function validateAllocation(
 ): ValidationResult {
   const resolved = resolveItems(items, itemIds);
   const totals = computeTotals(travelers, resolved, constraints.buffer);
-  const fairness = computeFairness(constraints, itemIds);
+  const fairness = computeFairness(travelers, constraints, itemIds);
   const violations: ConstraintViolation[] = [];
 
   if (totals.itemsTotal > totals.pooledBudget) {
@@ -100,6 +133,23 @@ export function validateAllocation(
       code: "buffer_violated",
       message: `The allocation totals $${totals.itemsTotal}, which eats into the $${constraints.buffer} protected buffer (only $${totals.spendable} is available to spend).`,
       itemIds: []
+    });
+  }
+
+  const lodgingIds = resolved
+    .filter((item) => item.category === "lodging")
+    .map((item) => item.id);
+  if (lodgingIds.length === 0) {
+    violations.push({
+      code: "missing_lodging",
+      message: "A complete trip plan must include exactly one lodging option.",
+      itemIds: []
+    });
+  } else if (lodgingIds.length > 1) {
+    violations.push({
+      code: "multiple_lodgings",
+      message: `Choose exactly one lodging option, not ${lodgingIds.length}: ${lodgingIds.map((id) => itemName(items, id)).join(", ")}.`,
+      itemIds: lodgingIds
     });
   }
 
@@ -125,11 +175,24 @@ export function validateAllocation(
     });
   }
 
-  if (!fairness.meetsThreshold) {
+  if (!fairness.meetsSharedThreshold) {
     violations.push({
       code: "unfair_preferences",
       message: `Only ${fairness.preferencesIncluded} of ${fairness.preferencesTotal} stated preferences are included (${Math.round(fairness.coverage * 100)}%); at least ${Math.round(FAIRNESS_MIN_COVERAGE * 100)}% is required for a fair allocation.`,
       itemIds: []
+    });
+  }
+
+  const unrepresentedTravelers = fairness.travelerBreakdown.filter(
+    (traveler) => !traveler.represented
+  );
+  if (unrepresentedTravelers.length > 0) {
+    violations.push({
+      code: "unrepresented_traveler",
+      message: `No stated preference is included for: ${unrepresentedTravelers.map((traveler) => traveler.travelerName).join(", ")}. Include at least one preference for every traveler.`,
+      itemIds: unrepresentedTravelers.flatMap((traveler) =>
+        travelers.find((candidate) => candidate.id === traveler.travelerId)?.preferredItemIds ?? []
+      )
     });
   }
 

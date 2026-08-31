@@ -2,7 +2,7 @@
 
 ## What this is
 
-SplitTrip is a challenge-focused WebMCP application for negotiating a fair group-trip allocation under a fixed pooled budget. A human sets group constraints and retains final approval; an agent proposes and revises allocations through state-aware WebMCP tools.
+SplitTrip is a challenge-focused WebMCP application for negotiating a fair group-trip allocation under a fixed pooled budget. Humans set group constraints, inspect named traveler representation, and record unanimous demo consent; an agent proposes, revises, and locks through state-aware WebMCP tools.
 
 Source: owner-provided SplitTrip plan plus owner approval to apply the review recommendations on 2026-08-27.
 
@@ -32,7 +32,7 @@ The MVP is one responsive planning workspace. Page-level composition belongs und
 
 ## Nav / access-control pattern
 
-No authentication or role gating. The public root route opens the SplitTrip workspace. The final allocation still requires a distinct human approval interaction in the page UI.
+No authentication or role gating. The public root route opens the SplitTrip workspace. Finalization requires a separate approval control for each demo traveler; the UI explicitly says these records are not authenticated identities.
 
 ## API convention
 
@@ -40,4 +40,4 @@ MVP state and validation are local and deterministic. WebMCP tools call the same
 
 ## Cross-page/state handoff
 
-The MVP is a single-page state machine: setup → agent proposal → human review → revision → human approval → lock. Tool registration follows the current state, and all visible state updates through one shared client store.
+The MVP is a single-page state machine: setup → agent proposal → group review → revision → unanimous approval → lock. Tool registration follows the current state, and all visible state updates through one shared client store.

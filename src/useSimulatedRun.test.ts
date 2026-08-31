@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanActions } from "./usePlanStore";
 import { useSimulatedRun } from "./useSimulatedRun";
+import type { PlanStatus } from "./types";
 
 function fakeActions(calls: string[]): PlanActions {
   return {
@@ -33,10 +34,13 @@ describe("useSimulatedRun", () => {
     vi.useRealTimers();
   });
 
-  it("drives propose, approve, and lock in order through the same store actions", async () => {
+  it("pauses after proposing and locks only after the real status becomes approved", async () => {
     const calls: string[] = [];
     const actions = fakeActions(calls);
-    const { result } = renderHook(() => useSimulatedRun(actions));
+    const { result, rerender } = renderHook(
+      ({ status }) => useSimulatedRun(actions, status),
+      { initialProps: { status: "setup" as PlanStatus } }
+    );
 
     let runPromise!: Promise<void>;
     act(() => {
@@ -48,7 +52,17 @@ describe("useSimulatedRun", () => {
       await runPromise;
     });
 
-    expect(calls).toEqual(["propose", "approve", "lock"]);
+    expect(calls).toEqual(["propose"]);
+    expect(actions.approveProposal).not.toHaveBeenCalled();
+    expect(result.current.step).toBe("awaiting-approval");
+    expect(result.current.isRunning).toBe(true);
+
+    rerender({ status: "approved" as const });
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(calls).toEqual(["propose", "lock"]);
     expect(result.current.step).toBe("done");
     expect(result.current.isRunning).toBe(false);
     expect(actions.proposeAllocation).toHaveBeenCalledWith(["lodge-cabin"], "Test rationale.");
@@ -57,7 +71,7 @@ describe("useSimulatedRun", () => {
   it("ignores a second run() call while one is already in progress", async () => {
     const calls: string[] = [];
     const actions = fakeActions(calls);
-    const { result } = renderHook(() => useSimulatedRun(actions));
+    const { result } = renderHook(() => useSimulatedRun(actions, "setup"));
 
     let firstRun!: Promise<void>;
     act(() => {
@@ -76,7 +90,7 @@ describe("useSimulatedRun", () => {
 
   it("resets back to the idle step", () => {
     const actions = fakeActions([]);
-    const { result } = renderHook(() => useSimulatedRun(actions));
+    const { result } = renderHook(() => useSimulatedRun(actions, "setup"));
 
     act(() => {
       result.current.reset();
@@ -84,5 +98,31 @@ describe("useSimulatedRun", () => {
 
     expect(result.current.step).toBe("idle");
     expect(result.current.caption).toBe("");
+  });
+
+  it("cancels without locking even when the proposal is rejected before the waiting caption appears", async () => {
+    const actions = fakeActions([]);
+    const { result, rerender } = renderHook(
+      ({ status }) => useSimulatedRun(actions, status),
+      { initialProps: { status: "setup" as PlanStatus } }
+    );
+
+    let runPromise!: Promise<void>;
+    act(() => {
+      runPromise = result.current.run(["lodge-cabin"], "Test rationale.");
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1700);
+    });
+    rerender({ status: "review" as const });
+    rerender({ status: "setup" as const });
+    await act(async () => {
+      await vi.runAllTimersAsync();
+      await runPromise;
+    });
+
+    expect(result.current.step).toBe("idle");
+    expect(result.current.isRunning).toBe(false);
+    expect(actions.lockAllocation).not.toHaveBeenCalled();
   });
 });

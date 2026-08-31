@@ -95,7 +95,7 @@ export default function SplitTripWorkspace() {
     }
   }
 
-  const simulation = useSimulatedRun(actions);
+  const simulation = useSimulatedRun(actions, state.status);
 
   function selectPreset(preset: TripPreset) {
     guarded(() => actions.resetPlan(preset.constraints));
@@ -243,20 +243,23 @@ export default function SplitTripWorkspace() {
             </div>
 
             <aside className="min-w-0 space-y-5 xl:sticky xl:top-24">
-              <TripContextPanel travelers={state.travelers} pooledBudget={pooledBudget} />
+              <TripContextPanel travelers={state.travelers} items={state.items} pooledBudget={pooledBudget} />
 
               <ProposalPanel
                 proposal={state.proposal}
                 items={state.items}
+                travelers={state.travelers}
+                approvedTravelerIds={state.approvedTravelerIds}
                 status={state.status}
                 canApprove={canApproveProposal(state)}
-                onApprove={() => guarded(actions.approveProposal)}
+                onApprove={(travelerId) => guarded(() => actions.approveProposal(travelerId))}
                 onReject={() => guarded(actions.rejectProposal)}
               />
 
               <AllocationSummary
                 pooledBudget={pooledBudget}
                 buffer={state.constraints.buffer}
+                items={state.items}
                 validation={state.validation}
                 status={state.status}
                 proposalCount={state.proposalCount}
@@ -285,7 +288,7 @@ export default function SplitTripWorkspace() {
                 <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">
                   lock_allocation
                 </code>{" "}
-                doesn&apos;t exist as a callable tool until you click Approve, and disappears the
+                doesn&apos;t exist as a callable tool until every traveler approval is recorded, and disappears the
                 instant you reject or change a constraint. There is no server to route around: the
                 inspector below shows the live, browser-native{" "}
                 <code className="rounded bg-kumo-elevated px-1 py-0.5 font-mono text-kumo-default">

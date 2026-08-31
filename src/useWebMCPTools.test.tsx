@@ -33,7 +33,13 @@ function installModelContext() {
   return tools;
 }
 
-const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "food-tasting", "trans-bikes"];
+const VALID_ITEM_IDS = ["lodge-cabin", "act-spa", "act-museum", "trans-bikes"];
+
+function recordAllApprovals() {
+  fireEvent.click(screen.getByRole("button", { name: "Record Maya's approval" }));
+  fireEvent.click(screen.getByRole("button", { name: "Record Alex's approval" }));
+  fireEvent.click(screen.getByRole("button", { name: "Record Sam's approval" }));
+}
 
 describe("WebMCP tool registration (AC-3, AC-9)", () => {
   it("registers only get_trip_context, get_allocation_status, and propose_allocation when no proposal exists", async () => {
@@ -116,9 +122,24 @@ describe("get_trip_context and get_allocation_status", () => {
     const context = (await tools.get("get_trip_context")!.execute({})) as {
       pooledBudget: number;
       constraints: { buffer: number };
+      travelers: Array<{ id: string; preferredItemIds: string[] }>;
+      planningRules: {
+        lodging: { minimum: number; maximum: number };
+        fairness: { description: string };
+        approval: { requiredTravelerIds: string[]; threshold: string };
+      };
     };
     expect(context.pooledBudget).toBe(1700);
     expect(context.constraints.buffer).toBe(100);
+    expect(context.planningRules.lodging).toMatchObject({ minimum: 1, maximum: 1 });
+    expect(context.travelers.find((traveler) => traveler.id === "maya")?.preferredItemIds).toEqual([
+      "act-spa",
+      "food-tasting"
+    ]);
+    expect(context.planningRules.approval).toMatchObject({
+      requiredTravelerIds: ["maya", "alex", "sam"],
+      threshold: "unanimous"
+    });
 
     const status = (await tools.get("get_allocation_status")!.execute({})) as {
       status: string;
@@ -142,10 +163,18 @@ describe("propose_allocation (AC-4, AC-5)", () => {
 
     expect(result.validation.valid).toBe(true);
     await waitFor(() =>
-      expect(screen.getByText("Awaiting human review")).toBeInTheDocument()
+      expect(screen.getByText("Awaiting group review")).toBeInTheDocument()
     );
     expect(
       screen.getByText("Keeps the cabin, skips intense activities, fits the buffer.")
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("1/2 included")).toHaveLength(3);
+    expect(
+      screen.getByText("Not included: Farm-to-Table Tasting Menu")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Not included: Guided Sunrise Hike")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not included: Trailhead Picnic Basket")
     ).toBeInTheDocument();
   });
 
@@ -166,7 +195,7 @@ describe("propose_allocation (AC-4, AC-5)", () => {
     await waitFor(() =>
       expect(screen.getByText("missing must have")).toBeInTheDocument()
     );
-    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Record Maya's approval" })).toBeDisabled();
   });
 
   it("rejects an unknown item ID without corrupting existing state", async () => {
@@ -231,9 +260,14 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
     expect(tools.has("lock_allocation")).toBe(false);
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Approve" })).not.toBeDisabled()
+      expect(screen.getByRole("button", { name: "Record Maya's approval" })).not.toBeDisabled()
     );
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record Maya's approval" }));
+    expect(tools.has("lock_allocation")).toBe(false);
+    expect(screen.getByText("1 / 3 approved")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Record Alex's approval" }));
+    expect(tools.has("lock_allocation")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Record Sam's approval" }));
     // revise_allocation stays available even once approved — the plan's tool
     // table gates it on "not locked", not on "review only" (docs/splittrip-webmcp-plan.md).
     await waitFor(() =>
@@ -276,10 +310,10 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
       rationale: "Valid plan."
     });
     await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    recordAllApprovals();
     await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
 
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject plan" }));
 
     await waitFor(() =>
       expect([...tools.keys()].sort()).toEqual([
@@ -306,14 +340,14 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
       rationale: "Valid plan."
     });
     await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    recordAllApprovals();
     await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
 
     // Capture the tool object reference *before* rejecting — this is what an
     // agent that cached a prior tool listing would still be holding.
     const staleLockTool = tools.get("lock_allocation")!;
 
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject plan" }));
     await waitFor(() => expect(tools.has("lock_allocation")).toBe(false));
 
     // Calling the stale reference directly (bypassing the fact that it's no
@@ -337,7 +371,7 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
       rationale: "Valid plan."
     });
     await waitFor(() => expect(tools.has("revise_allocation")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    recordAllApprovals();
     await waitFor(() => expect(tools.has("lock_allocation")).toBe(true));
 
     // Edit a real constraint through the UI — the only legitimate way to
@@ -353,7 +387,7 @@ describe("revise_allocation and the human approval gate (AC-6, AC-7, AC-8)", () 
         "revise_allocation"
       ])
     );
-    expect(screen.getByText("Awaiting human review")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting group review")).toBeInTheDocument();
   });
 });
 

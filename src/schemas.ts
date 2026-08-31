@@ -4,7 +4,11 @@ z.config(z.locales.en());
 
 export const itemIdSchema = z
   .string()
-  .check(z.minLength(1, "An item ID is required."), z.describe("A catalog item ID."));
+  .check(
+    z.minLength(1, "An item ID is required."),
+    z.maxLength(80, "Item IDs must be 80 characters or fewer."),
+    z.describe("A catalog item ID.")
+  );
 
 export const rationaleSchema = z
   .string()
@@ -20,6 +24,7 @@ export const allocationArgsSchema = z.object({
     .array(itemIdSchema)
     .check(
       z.minLength(1, "At least one item ID is required."),
+      z.maxLength(50, "An allocation can contain at most 50 item IDs."),
       z.describe("The complete set of catalog item IDs in this allocation.")
     ),
   rationale: rationaleSchema

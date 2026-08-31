@@ -1,12 +1,14 @@
 import { Surface, Text } from "@cloudflare/kumo";
 import { UsersIcon } from "@phosphor-icons/react";
-import type { Traveler } from "../types";
+import type { Item, Traveler } from "../types";
 
 export function TripContextPanel({
   travelers,
+  items,
   pooledBudget
 }: {
   travelers: Traveler[];
+  items: Item[];
   pooledBudget: number;
 }) {
   const avatarStyles = [
@@ -58,6 +60,11 @@ export function TripContextPanel({
                 <Text size="xs" variant="secondary">
                   {Math.round((traveler.contribution / pooledBudget) * 100)}% of the pool
                 </Text>
+                <p className="mt-1 text-[11px] leading-4 text-kumo-subtle">
+                  Prefers: {traveler.preferredItemIds
+                    .map((id) => items.find((item) => item.id === id)?.name ?? id)
+                    .join(" · ") || "No stated preferences"}
+                </p>
               </div>
             </div>
           </li>
