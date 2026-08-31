@@ -34,9 +34,10 @@
 - BLOCKED: real agent WebMCP invocation; see
   `docs/evidence/real-agent-evaluation-2026-08-31.md`.
 
-## Owner actions still required
+## Remaining actions
 
-- Commit, push, and deploy this local change set, then smoke-test the public URL.
+- Deploy commit `5ab5151` and smoke-test the public URL after the failed QA gate is resolved or the
+  owner explicitly accepts those documented gaps outside the strict release workflow.
 - Run the live-agent trial when a callable WebMCP client is available.
 - Perform a true narrow-viewport device/browser pass and Lighthouse pass.
 - Record/upload the narrated video and add its URL to Devpost and `docs/submission.md`.
